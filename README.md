@@ -12,7 +12,7 @@ Pick one color. Get palettes from Sanzo Wada's *A Dictionary of Color Combinatio
 
 **Browse all 348:** every palette in the book, with filters for size, Wada pattern, tone, warm or cool, and readable text, plus search by color name.
 
-**Generate:** complementary, analogous, split complementary, triadic, square and monochromatic palettes, calculated in OKLCH. Colors also change in lightness so that each palette has a readable text pair. "Snap to Wada's colors" uses only colors from the book. A 10-step tonal scale (50 to 900) can be copied as CSS variables.
+**Generate:** complementary, analogous, split complementary, triadic, square and monochromatic palettes, calculated in OKLCH. The other colors also change in lightness, so most palettes have a readable text pair and the hues stay visible. "Snap to Wada's colors" uses only colors from the book. A 10-step tonal scale (50 to 900) can be copied as CSS variables.
 
 **Guide:** a timeline and 11 short chapters with live demos that use your color: Munsell and Ostwald, Wada's ten patterns, Chevreul and Albers, Itten's seven contrasts, Moon & Spencer and Ou & Luo, color-wheel harmonies, PCCS and Kobayashi, the 60-30-10 rule, CIELAB and OKLCH, WCAG 2.2 contrast, and color vision deficiency.
 

@@ -88,25 +88,24 @@ function renderSpine() { for (const b of $('spine').children) b.classList.toggle
 
 // ---------- Palette card (used by Find, Browse and Generate) ----------
 // p: { hexes, names, title, num, why, tones, mine (index of the user's color), k }
+// Color first: names and hex codes show on hover, tools are icons,
+// and the details are in tooltips and in the Preview window.
+const ICONS = {
+  copy: '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
+  preview: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 13h6M7 16h4"/></svg>',
+  export: '<svg viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg>',
+};
 function card(p) {
   const w = state.ratio ? WEIGHTS[p.hexes.length] : p.hexes.map(() => 1);
   const art = state.art === 'poster' ? poster(p.hexes) : `<div class="bands">${p.hexes.map((h, i) => `
-    <button class="band${i === p.mine ? ' mine' : ''}" data-hex="${h}" title="${esc(i === p.mine ? 'Your color' : p.names[i])}"
-      style="--w:${w[i]};background:${h};color:${textOn(h)}"><span>${h}</span></button>`).join('')}</div>`;
-  const chips = p.names.map((n, i) => `<span${p.tones ? ` title="${p.tones[i]}"` : ''}><i style="background:${p.hexes[i]}"></i>${esc(n)}</span>`).join('');
-  return `<article class="combo" style="--i:${Math.min(p.k || 0, 12)}" data-hexes="${p.hexes.join(',')}" data-names="${esc(p.names.join('|'))}" data-title="${esc(p.title)}">
-    ${art}
-    <div class="meta">
-      <div class="meta-top"><span class="pattern">${esc(p.title)}</span>${p.num ? `<span class="num">No. ${p.num}</span>` : ''}</div>
-      ${p.why ? `<div class="why">${p.why}</div>` : ''}
-      ${contrastBadge(p.hexes, p.names)}
-      <div class="chips">${chips}</div>
-      <div class="actions">
-        <button data-act="copy">Copy all</button>
-        <button data-act="preview">Preview in UI</button>
-        <button data-act="export">Export</button>
-      </div>
-    </div></article>`;
+    <button class="band${i === p.mine ? ' mine' : ''}" data-hex="${h}" aria-label="Copy ${esc(p.names[i])} ${h}"
+      style="--w:${w[i]};background:${h};color:${textOn(h)}"><span><b>${esc(i === p.mine ? 'Your color' : p.names[i])}</b>${h}</span></button>`).join('')}</div>`;
+  const tools = [['copy', 'Copy all hex codes'], ['preview', 'Preview in a sample UI, with contrast and color-blindness checks'], ['export', 'Export as CSS, Tailwind or design tokens']]
+    .map(([a, label]) => `<button data-act="${a}" title="${label}" aria-label="${label}">${ICONS[a]}</button>`).join('');
+  return `<article class="combo" style="--i:${Math.min(p.k || 0, 12)}" data-hexes="${p.hexes.join(',')}" data-names="${esc(p.names.join('|'))}" data-title="${esc(p.title)}" data-why="${esc(p.why || '')}">
+    <div class="art">${art}<div class="tools">${tools}</div></div>
+    <div class="meta"><span class="pattern" title="${esc(p.why || '')}">${esc(p.title)}</span>${contrastPill(p.hexes, p.names)}${p.num ? `<span class="num">${p.num}</span>` : ''}</div>
+  </article>`;
 }
 function wadaCard(n, k, useMine) {
   const cs = COMBOS[n], info = INFO[n], sel = state.selected;
@@ -116,11 +115,12 @@ function wadaCard(n, k, useMine) {
     title: info.pattern, num: n, why: `${info.why} · tones: ${info.tones.join(', ')}`, tones: info.tones, k,
   });
 }
-// Best text pair and its WCAG level
-function contrastBadge(hexes, names) {
-  const p = bestPair(hexes), lv = level(p.r);
-  if (lv === 'Fail') return `<div class="aa fail"><span class="aa-level">Fail</span><span>No text-safe pair (best ${ratio1(p.r)}:1). Use black or white text.</span></div>`;
-  return `<div class="aa"><span class="aa-sample" style="background:${hexes[p.bg]};color:${hexes[p.fg]}">Aa</span><span class="aa-level">${lv}</span><span>${esc(names[p.fg])} on ${esc(names[p.bg])} · ${ratio1(p.r)}:1</span></div>`;
+// Best text pair as a small "Aa" sample and its WCAG level. Details in the tooltip.
+function contrastPill(hexes, names) {
+  const p = bestPair(hexes), lv = level(p.r), fail = lv === 'Fail';
+  const tip = fail ? `No color pair reaches 3:1 (best ${ratio1(p.r)}:1). Use black or white text.`
+    : `${names[p.fg]} on ${names[p.bg]}: ${ratio1(p.r)}:1, WCAG ${lv}`;
+  return `<span class="aa-pill${fail ? ' fail' : ''}" title="${esc(tip)}"><b style="background:${hexes[p.bg]};color:${hexes[p.fg]}">Aa</b>${fail ? 'Low' : lv === 'AA Large' ? 'Large' : lv}</span>`;
 }
 // A small poster in the palette's order of importance. The word uses the
 // palette color with the most contrast on the background, or black or white.
@@ -201,11 +201,16 @@ function renderGenerate() {
   };
   // Hue alone gives no contrast, so the other colors also move in lightness
   // (Itten's light-dark contrast): first far, then a little, then the other way.
-  const dir = base.L > 0.6 ? -1 : 1, offsets = [0.45, 0.22, -0.12];
+  // We try lighter and darker, and keep the readable one with the most color strength.
+  // If neither is readable (common for mid-tone colors), use smaller steps so the hues stay visible.
+  const build = (angles, dir, offsets) => { let j = 0; return angles.map(a => a === 0 ? state.hex
+    : fromOklch(Math.min(0.95, Math.max(0.2, base.L + dir * offsets[j++])), base.C, base.h + a)); };
+  const strength = hs => hs.reduce((sum, h) => sum + toOklch(h).C, 0);
   const list = HARMONIES.map(([title, angles, desc]) => {
-    let j = 0;
-    const hexes = angles.map(a => a === 0 ? state.hex
-      : fromOklch(Math.min(0.97, Math.max(0.18, base.L + dir * offsets[j++])), base.C, base.h + a));
+    const [a, b] = [build(angles, 1, [0.45, 0.22, -0.12]), build(angles, -1, [0.45, 0.22, -0.12])];
+    const ra = bestPair(a).r >= 4.5, rb = bestPair(b).r >= 4.5;
+    const hexes = ra && rb ? (strength(a) >= strength(b) ? a : b) : ra ? a : rb ? b
+      : build(angles, base.L > 0.55 ? -1 : 1, [0.33, 0.18, -0.1]);
     return make(title, desc, hexes, angles.map(a => a === 0 ? 'Your color' : `${a > 0 ? '+' : ''}${a}° hue`), angles.indexOf(0));
   });
   // Monochromatic: one hue, four lightness steps
@@ -244,7 +249,7 @@ const TIMELINE = [
   [2006, 'Ou & Luo', 'Harmony experiments', 'ch-order'], [2009, 'Machado et al.', 'Color-blindness model', 'ch-cvd'],
   [2020, 'Ottosson', 'Oklab / OKLCH', 'ch-space'], [2023, 'W3C', 'WCAG 2.2', 'ch-wcag'],
 ];
-$('timeline').innerHTML = TIMELINE.map(([y, who, what, ch]) => `<li><button data-goto="${ch}"><b>${y}</b><span>${who}</span><small>${what}</small></button></li>`).join('');
+$('timeline').innerHTML = TIMELINE.map(([y, who, what, ch], i) => `<li><button data-goto="${ch}"><i style="--c:${fromOklch(0.68, 0.14, 20 + i * 22)}"></i><b>${y}</b><span>${who}</span><small>${what}</small></button></li>`).join('');
 
 const TONES = [
   ['Light', '明', 'Bright colors of the same strength.'],
@@ -256,51 +261,89 @@ const TONES = [
 $('toneCards').innerHTML = TONES.map(([t, kanji, desc]) => {
   const ns = NUMS.filter(n => INFO[n].tone === t);
   const ex = ns.find(n => COMBOS[n].length === 3) || ns[0];
-  return `<div class="tone"><div class="ex">${COMBOS[ex].map(c => `<div style="background:${c.hex}" title="${c.name}"></div>`).join('')}</div>
-    <div class="txt"><h4>${kanji} ${t}<small>${ns.length} in book</small></h4><p>${desc}</p></div></div>`;
+  return `<a class="tone" href="#browse" data-tone="${t}" title="${desc} Click to browse them."><div class="ex">${COMBOS[ex].map(c => `<div style="background:${c.hex}"></div>`).join('')}</div>
+    <div class="txt"><b>${kanji}</b><span>${t}</span><small>${ns.length}</small></div></a>`;
 }).join('');
+// Clicking a tone card opens Browse with that tone
+$('toneCards').onclick = e => { const a = e.target.closest('[data-tone]'); if (a) { $('bTone').value = a.dataset.tone; state.browseLimit = 36; } };
+
+const WHEEL = { Complementary: [0, 180], Analogous: [-30, 0, 30], 'Split complementary': [0, 150, 210], Triadic: [0, 120, 240], Square: [0, 90, 180, 270] };
+let wheelKind = 'Triadic';
+// Approximate PCCS-style tones: [name, OKLCH lightness, share of full chroma]
+const PCCS = [['pale', .92, .25], ['light', .85, .55], ['bright', .76, .85], ['vivid', .66, 1],
+  ['light grayish', .8, .12], ['soft', .72, .42], ['strong', .6, .8], ['deep', .45, .75],
+  ['grayish', .56, .14], ['dull', .55, .4], ['dark grayish', .33, .1], ['dark', .32, .45]];
 
 function renderGuide() {
   const hex = state.hex, lch = toLch(hex), ok = toOklch(hex);
-  // 1. Three numbers
+  const swatch = (h, label, extra = '') => `<button class="tile" data-hex="${h}" style="background:${h};color:${textOn(h)}" ${extra}><span>${label}</span></button>`;
+
+  // Three numbers
   const bar = (label, value, max, text) => `<div class="meter"><span>${label}</span><div><i style="width:${Math.min(100, value / max * 100)}%"></i></div><b>${text}</b></div>`;
   $('demoHvc').innerHTML = `<div class="demo-row"><div class="swatch-lg" style="background:${hex}"></div><div class="meters">
     ${bar('Hue', lch.h, 360, `${Math.round(lch.h)}°`)}${bar('Lightness', lch.L, 100, Math.round(lch.L))}${bar('Chroma', lch.C, 130, Math.round(lch.C))}
-    <p class="note">Your color in CIELAB LCh, a modern version of Munsell's hue, value and chroma. Wada tone: <b>${tone(lch)}</b> · ${temp(lch)}.</p></div></div>`;
+    <p class="tag-line"><span>${tone(lch)}</span><span>${temp(lch)}</span></p></div></div>`;
 
-  // 3. Albers: the same color on two grounds
+  // Albers: the same color on two grounds
   const g1 = fromOklch(Math.min(0.95, ok.L + 0.3), ok.C * 0.6, ok.h + 180), g2 = fromOklch(Math.max(0.15, ok.L - 0.35), ok.C, ok.h + 30);
   $('demoAlbers').innerHTML = `<div class="albers"><div style="background:${g1}"><span style="background:${hex}"></span></div>
-    <div style="background:${g2}"><span style="background:${hex}"></span></div></div>
-    <p class="note">Both small squares are your color, ${hex}. Most people see them as two different colors.</p>`;
+    <div style="background:${g2}"><span style="background:${hex}"></span></div></div>`;
 
-  // 4. Itten / Goethe: contrast of extension
-  const goethe = [['#f6d000', 'Yellow', 3, '#6a3d9a', 'Violet', 9], ['#f28c28', 'Orange', 4, '#2756a8', 'Blue', 8], ['#d8312f', 'Red', 6, '#2e8b57', 'Green', 6]];
-  $('demoExtension').innerHTML = goethe.map(([a, an, aw, b, bn, bw]) => `<div class="ext"><div style="flex:${aw};background:${a};color:${textOn(a)}">${an}</div>
-    <div style="flex:${bw};background:${b};color:${textOn(b)}">${bn}</div></div>`).join('') + '<p class="note">Balanced areas from Goethe\'s light values, as used by Itten: 1:3, 1:2 and 1:1.</p>';
+  // Itten: seven contrasts made from your color
+  const at = (dL, dC, dh) => fromOklch(Math.min(0.97, Math.max(0.15, ok.L + dL)), Math.max(0, ok.C * dC), ok.h + dh);
+  const pair = (a, b) => `<div class="pair"><i style="background:${a}"></i><i style="background:${b}"></i></div>`;
+  const tiles = [
+    ['Hue', `<div class="pair">${[0, 120, 240].map(d => `<i style="background:${fromOklch(Math.max(ok.L, .6), Math.max(ok.C, .12), ok.h + d)}"></i>`).join('')}</div>`],
+    ['Light–dark', pair(at(0.35, 0.5, 0), at(-0.35, 1, 0))],
+    ['Cold–warm', pair(fromOklch(.65, .14, 45), fromOklch(.6, .12, 230))],
+    ['Complementary', pair(hex, fromOklch(ok.L, ok.C, ok.h + 180))],
+    ['Simultaneous', `<div class="simul"><div style="background:${at(0, 1, 0)}"><span></span></div><div style="background:${at(0, 1, 180)}"><span></span></div></div>`],
+    ['Saturation', pair(fromOklch(ok.L, Math.max(ok.C, .15), ok.h), fromOklch(ok.L, .02, ok.h))],
+    ['Extension', `<div class="pair"><i style="flex:1;background:#f6d000"></i><i style="flex:3;background:#6a3d9a"></i></div>`],
+  ];
+  const goethe = [['#f6d000', 3, '#6a3d9a', 9], ['#f28c28', 4, '#2756a8', 8], ['#d8312f', 6, '#2e8b57', 6]];
+  $('demoItten').innerHTML = `<div class="contrasts">${tiles.map(([n, art], i) => `<div class="ct">${art}<small>${i + 1}. ${n}</small></div>`).join('')}</div>
+    <div class="goethe" title="Goethe's balanced areas, as used by Itten: yellow:violet 1:3, orange:blue 1:2, red:green 1:1">${goethe.map(([a, aw, b, bw]) => `<div><i style="flex:${aw};background:${a}"></i><i style="flex:${bw};background:${b}"></i></div>`).join('')}</div>`;
 
-  // 8. 60-30-10 with the first Wada palette of the color
+  // Moon & Spencer: identity, similarity, ambiguity, contrast
+  const rel = [['Same', hex, 'ok'], ['Similar', at(0.06, 1, 12), 'ok'], ['Almost the same', at(0.12, 1, 40), 'no'], ['Contrast', at(ok.L > .6 ? -0.4 : 0.35, 1, 180), 'ok']];
+  $('demoOrder').innerHTML = `<div class="rel">${rel.map(([n, b, v]) => `<div class="${v}"><div class="pair"><i style="background:${hex}"></i><i style="background:${b}"></i></div><small>${v === 'no' ? '✕' : '✓'} ${n}</small></div>`).join('')}</div>`;
+
+  // Color wheel with the harmony angles of your color
+  const ring = Array.from({ length: 24 }, (_, i) => fromOklch(0.72, 0.13, i * 15)).join(',');
+  const angles = WHEEL[wheelKind];
+  const dots = angles.map(a => { const h = a === 0 ? hex : fromOklch(ok.L, ok.C, ok.h + a); return { a, h }; });
+  $('demoWheel').innerHTML = `<div class="wheel-wrap"><div class="wheel" style="--ring:conic-gradient(from 90deg, ${ring}, ${ring.split(',')[0]})">
+      ${dots.map(d => `<span class="wdot" style="--a:${ok.h + d.a}deg;background:${d.h}" title="${d.a === 0 ? 'Your color' : d.a + '°'}"></span>`).join('')}
+      <div class="hub" style="background:${hex}"></div></div>
+    <div class="wheel-side"><div class="seg wheel-kinds">${Object.keys(WHEEL).map(k => `<button data-wheel="${k}" class="${k === wheelKind ? 'on' : ''}">${k}</button>`).join('')}</div>
+      <div class="pair big">${dots.map(d => `<i style="background:${d.h}"></i>`).join('')}</div></div></div>`;
+
+  // Tones of your hue with PCCS-style names
+  const fullC = Math.max(ok.C, 0.12);
+  $('demoTone').innerHTML = `<div class="tone-grid">${PCCS.map(([n, L, c]) => swatch(fromOklch(L, fullC * c * 1.4, ok.h), n)).join('')}</div>`;
+
+  // 60-30-10 with the first Wada palette of the color
   const n = state.selected.combos.find(x => COMBOS[x].length >= 3) || state.selected.combos[0];
   const cs = COMBOS[n].map(c => c === state.selected ? hex : c.hex);
   const parts = cs.length >= 3 ? [60, 30, 10] : [70, 30];
-  $('demoArea').innerHTML = `<div class="room" style="background:${cs[0]}"><div class="sofa" style="background:${cs[1]}"></div>${cs[2] ? `<div class="pillow" style="background:${cs[2]}"></div><div class="pillow two" style="background:${cs[2]}"></div>` : ''}</div>
-    <div class="ext">${parts.map((p, i) => `<div style="flex:${p};background:${cs[i]};color:${textOn(cs[i])}">${p}%</div>`).join('')}</div>
-    <p class="note">Wada palette No. ${n} with your color, in 60-30-10 areas.</p>`;
+  $('demoArea').innerHTML = `<div class="room" style="background:${cs[0]}"><div class="sofa" style="background:${cs[1]}"></div>${cs[2] ? `<div class="pillow" style="background:${cs[2]}"></div><div class="pillow two" style="background:${cs[2]}"></div>` : ''}<div class="lamp" style="background:${cs[2] || cs[1]}"></div></div>
+    <div class="ext">${parts.map((p, i) => `<div style="flex:${p};background:${cs[i]};color:${textOn(cs[i])}">${p}%</div>`).join('')}</div>`;
 
-  // 9. HSL lightness does not match what we see
-  const hsl = [['hsl(60 100% 50%)', '#ffff00', 'Yellow'], ['hsl(120 100% 50%)', '#00ff00', 'Green'], ['hsl(240 100% 50%)', '#0000ff', 'Blue'], ['hsl(300 100% 50%)', '#ff00ff', 'Magenta']];
-  $('demoSpace').innerHTML = `<div class="ext tall">${hsl.map(([css, h, nm]) => `<div style="background:${h};color:${textOn(h)}"><b>${nm}</b><small>${css}</small><small>OKLCH L ${Math.round(toOklch(h).L * 100)}%</small></div>`).join('')}</div>
-    <p class="note">All four have "50% lightness" in HSL. Their real lightness is very different.</p>`;
+  // HSL lightness does not match what we see
+  const hsl = [['#ffff00', 'Yellow'], ['#00ff00', 'Green'], ['#ff00ff', 'Magenta'], ['#0000ff', 'Blue']];
+  $('demoSpace').innerHTML = `<div class="ext tall">${hsl.map(([h, nm]) => `<div style="background:${h};color:${textOn(h)}"><b>${nm}</b><small>HSL 50%</small><small>OKLCH ${Math.round(toOklch(h).L * 100)}%</small></div>`).join('')}</div>
+    <div class="ext gray">${hsl.map(([h]) => { const y = simulate(h, 'achromatopsia'); return `<div style="background:${y}"></div>`; }).join('')}</div>`;
 
-  // 10. Contrast of your color with black and white text
-  $('demoContrast').innerHTML = `<div class="ext tall">${['#000000', '#ffffff'].map(t => { const r = contrast(hex, t); return `<div style="background:${hex};color:${t}"><b>Aa ${t === '#000000' ? 'Black' : 'White'} text</b><small>${ratio1(r)}:1 · ${level(r)}</small></div>`; }).join('')}</div>`;
+  // Contrast of your color with black and white text
+  $('demoContrast').innerHTML = `<div class="ext tall">${['#000000', '#ffffff'].map(t => { const r = contrast(hex, t); return `<div style="background:${hex};color:${t}"><b class="huge">Aa</b><small>${ratio1(r)}:1 · ${level(r)}</small></div>`; }).join('')}</div>`;
 
-  // 11. Color blindness: your color and two harmony colors
+  // Color blindness: your color and two harmony colors of the same lightness
   const comp = fromOklch(ok.L, ok.C, ok.h + 180), tri = fromOklch(ok.L, ok.C, ok.h + 120);
-  const types = [['normal', 'Typical'], ['protanopia', 'Protanopia'], ['deuteranopia', 'Deuteranopia'], ['tritanopia', 'Tritanopia'], ['achromatopsia', 'No color']];
-  $('demoCvd').innerHTML = `<div class="cvd">${types.map(([t, label]) => `<div><div class="trio">${[hex, comp, tri].map(h => `<span style="background:${simulate(h, t)}"></span>`).join('')}</div><small>${label}</small></div>`).join('')}</div>
-    <p class="note">Your color with two harmony colors of the same lightness, as each type of vision may see them. Without a lightness difference, some types cannot tell them apart.</p>`;
+  const types = [['normal', 'Typical'], ['protanopia', 'Protan'], ['deuteranopia', 'Deutan'], ['tritanopia', 'Tritan'], ['achromatopsia', 'No color']];
+  $('demoCvd').innerHTML = `<div class="cvd">${types.map(([t, label]) => `<div><div class="trio">${[hex, comp, tri].map(h => `<span style="background:${simulate(h, t)}"></span>`).join('')}</div><small>${label}</small></div>`).join('')}</div>`;
 }
+$('demoWheel').onclick = e => { const b = e.target.closest('[data-wheel]'); if (b) { wheelKind = b.dataset.wheel; renderGuide(); } };
 
 // ---------- Preview and export ----------
 const modal = $('modal');
@@ -309,6 +352,7 @@ function openModal(p, tab) {
   current = p;
   $('mKicker').textContent = p.names.join(' · ');
   $('mTitle').textContent = p.title;
+  $('mWhy').textContent = p.why || '';
   setTab(tab);
   modal.showModal();
 }
@@ -423,7 +467,7 @@ document.addEventListener('click', e => {
   if (goto) {
     e.preventDefault();
     if (state.page !== 'guide') location.hash = 'guide';
-    setTimeout(() => $(goto.dataset.goto).scrollIntoView({ behavior: 'smooth' }), 50);
+    setTimeout(() => { const el = $(goto.dataset.goto); if (el.tagName === 'DETAILS') el.open = true; el.scrollIntoView({ behavior: 'smooth' }); }, 50);
     return;
   }
   const pick = t.closest('[data-pick]');
@@ -433,7 +477,7 @@ document.addEventListener('click', e => {
   const act = t.closest('[data-act]');
   if (act) {
     const c = act.closest('.combo');
-    const p = { hexes: c.dataset.hexes.split(','), names: c.dataset.names.split('|'), title: c.dataset.title };
+    const p = { hexes: c.dataset.hexes.split(','), names: c.dataset.names.split('|'), title: c.dataset.title, why: c.dataset.why };
     return act.dataset.act === 'copy' ? copy(p.hexes.join(', '), p.hexes[0]) : openModal(p, act.dataset.act);
   }
   const art = t.closest('[data-art]');
@@ -452,6 +496,8 @@ $('hex').oninput = e => {
 };
 $('hex').onblur = () => { $('hex').value = state.hex; };
 $('random').onclick = () => { const c = COLORS[Math.floor(Math.random() * COLORS.length)]; setColor(c.hex, c); };
+// R picks a random Wada color, unless the user is typing
+document.addEventListener('keydown', e => { if (e.key.toLowerCase() === 'r' && !e.metaKey && !e.ctrlKey && !e.target.closest('input, select, textarea') && !modal.open) $('random').click(); });
 $('share').onclick = () => copy(location.href, state.hex, 'Link copied');
 
 // ---------- Start ----------
