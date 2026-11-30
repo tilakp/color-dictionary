@@ -825,46 +825,91 @@ function postersHtml(r, s, [h, b], hexes) {
       ${others.map((x, i) => `<i style="background:${s(x)};flex:${others.length - i}"></i>`).join('')}</div>
   </div>`;
 }
-// Three outfits. Main piece = background color of the theme (about 60%), second piece = text color
-// (about 30%), accent = accent color (about 10%), as in Wada's advice on proportions.
-// Heads and hands are a neutral gray, so the figures have no skin color.
-const SKIN = '#d6cfc3', LINE = 'rgba(0,0,0,.14)';
+// Five outfits on a fashion figure (about 8 heads tall). Main piece = background color of the theme
+// (about 60%), second piece = text color (about 30%), accent = accent color (about 10%), extra = surface.
+// Each garment gets a soft light-to-dark shade, so it has volume. Heads and hands are a neutral gray
+// and have no face, so the figures do not imply a skin color.
+const SKIN = '#d9d2c6', HAIR = '#4a433c', LINE = 'rgba(0,0,0,.16)';
+let svgId = 0;
 function outfitSvg(kind, r, s) {
-  const m = s(r.bg), sec = s(r.text), acc = s(r.accent), ext = s(r.surface);
-  const st = `stroke="${LINE}" stroke-width=".8" stroke-linejoin="round"`;
-  const head = `<circle cx="50" cy="15" r="8.5" fill="${SKIN}"/><rect x="47" y="22" width="6" height="6" fill="${SKIN}"/>`;
+  const m = s(r.bg), sec = s(r.text), acc = s(r.accent), ext = s(r.surface), g = 'sh' + (++svgId);
+  // A filled shape with a thin edge, then the same shape again with the shade on top
+  const P = (d, fill, shade = true) => `<path d="${d}" fill="${fill}" stroke="${LINE}" stroke-width=".7" stroke-linejoin="round"/>${shade ? `<path d="${d}" fill="url(#${g})"/>` : ''}`;
+  const seam = d => `<path d="${d}" fill="none" stroke="rgba(0,0,0,.18)" stroke-width=".7" stroke-linecap="round"/>`;
+  const dot = (x, y, rr, fill) => `<circle cx="${x}" cy="${y}" r="${rr}" fill="${fill}" stroke="${LINE}" stroke-width=".5"/>`;
+  const head = hair => `${P('M56 30 L64 30 L64 41 L56 41 Z', SKIN, false)}<ellipse cx="60" cy="19" rx="9.5" ry="11.5" fill="${SKIN}"/><ellipse cx="60" cy="19" rx="9.5" ry="11.5" fill="url(#${g})"/>${hair}`;
+  const hands = (y = 132) => `<ellipse cx="31" cy="${y}" rx="4" ry="5.5" fill="${SKIN}"/><ellipse cx="89" cy="${y}" rx="4" ry="5.5" fill="${SKIN}"/>`;
+  const shortHair = `<path d="M50.5 17 Q50 6 60 6.5 Q70 6 69.5 17 Q67 11 60 11 Q53 11 50.5 17 Z" fill="${HAIR}"/>`;
+  const bun = `<circle cx="60" cy="5.5" r="5" fill="${HAIR}"/><path d="M50.5 18 Q50 7 60 7.5 Q70 7 69.5 18 Q66 12 60 12 Q54 12 50.5 18 Z" fill="${HAIR}"/>`;
+  const bob = `<path d="M49 25 Q47 7 60 6.5 Q73 7 71 25 L68 25 Q69 13 60 12.5 Q51 13 52 25 Z" fill="${HAIR}"/>`;
+  const pony = `<path d="M50.5 17 Q50 6.5 60 6.5 Q70 6.5 69.5 17 Q66 11.5 60 11.5 Q54 11.5 50.5 17 Z" fill="${HAIR}"/><path d="M68 10 Q78 14 74 30 Q72 22 67 14 Z" fill="${HAIR}"/>`;
   const fig = {
-    everyday: `${head}
-      <rect x="40" y="128" width="8" height="8" fill="${SKIN}"/><rect x="52" y="128" width="8" height="8" fill="${SKIN}"/>
-      <path d="M29 72 L71 72 L69 130 L55 130 L50 90 L45 130 L31 130 Z" fill="${sec}" ${st}/>
-      <path d="M31 28 Q50 24 69 28 L73 76 L27 76 Z" fill="${m}" ${st}/>
-      <path d="M31 28 L19 66 L26 68 L35 42 Z M69 28 L81 66 L74 68 L65 42 Z" fill="${m}" ${st}/>
-      <path d="M44 27 L50 36 L56 27" fill="none" stroke="${ext}" stroke-width="2"/>
-      <circle cx="22.5" cy="70" r="3.5" fill="${SKIN}"/><circle cx="77.5" cy="70" r="3.5" fill="${SKIN}"/>
-      <path d="M79 60 Q84 49 89 60" fill="none" stroke="${acc}" stroke-width="1.6"/><rect x="76" y="60" width="16" height="17" rx="2.5" fill="${acc}" ${st}/>
-      <rect x="29" y="134" width="18" height="6" rx="3" fill="${acc}" ${st}/><rect x="53" y="134" width="18" height="6" rx="3" fill="${acc}" ${st}/>`,
-    kimono: `${head}
-      <path d="M30 28 Q50 24 70 28 L73 140 L27 140 Z" fill="${m}" ${st}/>
-      <path d="M30 28 L12 40 L14 92 L31 92 Z M70 28 L88 40 L86 92 L69 92 Z" fill="${m}" ${st}/>
-      <circle cx="20" cy="58" r="2.2" fill="${ext}"/><circle cx="25" cy="74" r="2.2" fill="${ext}"/><circle cx="80" cy="58" r="2.2" fill="${ext}"/><circle cx="75" cy="74" r="2.2" fill="${ext}"/>
-      <path d="M42 27 L50 50 L58 27 L54 27 L50 41 L46 27 Z" fill="${sec}" ${st}/>
-      <rect x="28" y="60" width="44" height="15" fill="${acc}" ${st}/><line x1="28" y1="67.5" x2="72" y2="67.5" stroke="${sec}" stroke-width="1.6"/>
-      <rect x="27" y="134" width="46" height="6" fill="${sec}" ${st}/>
-      <rect x="38" y="141" width="10" height="4" rx="2" fill="${acc}"/><rect x="52" y="141" width="10" height="4" rx="2" fill="${acc}"/>`,
-    jacket: `${head}
-      <rect x="40" y="116" width="6" height="20" fill="${SKIN}"/><rect x="54" y="116" width="6" height="20" fill="${SKIN}"/>
-      <path d="M37 30 L63 30 L74 118 L26 118 Z" fill="${sec}" ${st}/>
-      <path d="M30 29 Q38 26 45 28 L43 82 L27 82 Z M70 29 Q62 26 55 28 L57 82 L73 82 Z" fill="${m}" ${st}/>
-      <path d="M30 29 L21 76 L28 77 L34 44 Z M70 29 L79 76 L72 77 L66 44 Z" fill="${m}" ${st}/>
-      <circle cx="24.5" cy="80" r="3.5" fill="${SKIN}"/><circle cx="75.5" cy="80" r="3.5" fill="${SKIN}"/>
-      <path d="M43 25 L57 25 L55 33 L53 60 L47 60 L45 33 Z" fill="${acc}" ${st}/>
-      <rect x="37" y="134" width="11" height="6" rx="3" fill="${ext}" ${st}/><rect x="52" y="134" width="11" height="6" rx="3" fill="${ext}" ${st}/>`,
+    everyday: `${head(shortHair)}
+      ${P('M44 110 L76 110 L74.5 199 L63 199 L60.5 132 L59.5 132 L57 199 L45.5 199 Z', sec)}${seam('M60 112 L60 132')}
+      ${P('M42 197 L59 197 Q60 205 56 206 L41 206 Q39 205 40 201 Z', ext)}${P('M61 197 L78 197 Q80 201 79 205 Q78 206 77 206 L64 206 Q60 205 61 197 Z', ext)}
+      ${seam('M41 203.5 L58 203.5')}${seam('M62 203.5 L79 203.5')}
+      ${P('M40 43 Q60 37 80 43 L83 113 Q60 118 37 113 Z', m)}
+      ${P('M40 43 Q34 47 32 60 L28 126 L35 127 L40 82 L45 58 Z', m)}${P('M80 43 Q86 47 88 60 L92 126 L85 127 L80 82 L75 58 Z', m)}
+      ${seam('M38 108 Q60 113 82 108')}${seam('M28.5 121 L35.5 122')}${seam('M91.5 121 L84.5 122')}
+      <path d="M52 39.5 Q60 47 68 39.5 Q60 43 52 39.5 Z" fill="${ext}"/>
+      ${hands(131)}
+      <path d="M93 104 Q99 88 105 104" fill="none" stroke="${acc}" stroke-width="1.6"/>${P('M88 104 L110 104 L108 134 L90 134 Z', acc)}${seam('M89.5 110 L108.5 110')}`,
+    kimono: `${head(bun)}
+      <path d="M44 200 L76 200 L77 205 L43 205 Z" fill="${acc}"/><path d="M45 198 L58 198 L58 202 L45 202 Z M62 198 L75 198 L75 202 L62 202 Z" fill="#f4f1ea"/>
+      ${P('M41 42 Q60 37 79 42 L81 199 L39 199 Z', m)}
+      ${P('M41 44 L21 53 L20 128 Q29 136 41 127 L43 72 Z', m)}${P('M79 44 L99 53 L100 128 Q91 136 79 127 L77 72 Z', m)}
+      ${[[27, 70], [32, 92], [25, 110], [93, 70], [88, 92], [95, 110], [48, 160], [70, 178], [52, 188]].map(([x, y]) => dot(x, y, 1.8, ext)).join('')}
+      <path d="M54 37 L60 56 L66 37 Z" fill="#f4f1ea"/>
+      ${P('M52.5 37 L65 96 L59.5 96 L49 40 Z', sec, false)}${P('M67.5 37 L57 82 L62 82 L71 40 Z', sec, false)}
+      ${seam('M59 96 L56 199')}
+      ${P('M40 84 L80 84 L80 87 L40 87 Z', ext, false)}${P('M40 87 L80 87 L80 108 L40 108 Z', acc)}
+      <path d="M40 97.5 L80 97.5" stroke="${sec}" stroke-width="1.8"/>${P('M55 95 L65 95 L64 100 L56 100 Z', sec, false)}
+      ${P('M39 192 L81 192 L81 199 L39 199 Z', sec, false)}
+      <ellipse cx="30" cy="133" rx="3.5" ry="4.5" fill="${SKIN}"/><ellipse cx="90" cy="133" rx="3.5" ry="4.5" fill="${SKIN}"/>`,
+    jacket: `${head(bob)}
+      ${P('M55 168 L59 168 L58.5 196 L55 196 Z', SKIN, false)}${P('M61 168 L65 168 L65 196 L61.5 196 Z', SKIN, false)}
+      ${P('M52 190 L59.5 190 L60 203 L49 203 Q48 199 52 197 Z', ext)}${P('M60.5 190 L68 190 L68 197 Q72 199 71 203 L60 203 Z', ext)}
+      ${P('M47 40 L73 40 L84 170 Q60 176 36 170 Z', sec)}${seam('M44 120 Q60 124 76 120')}
+      ${P('M39 42 Q46 39 52 40 L57 120 L37 118 Z', m)}${P('M81 42 Q74 39 68 40 L63 120 L83 118 Z', m)}
+      ${P('M52 40 L57 70 L49 56 L45 46 Z', m)}${P('M68 40 L63 70 L71 56 L75 46 Z', m)}
+      ${P('M39 42 Q33 46 31 60 L27 124 L34 125 L39 84 L44 58 Z', m)}${P('M81 42 Q87 46 89 60 L93 124 L86 125 L81 84 L76 58 Z', m)}
+      ${seam('M41 100 L49 100')}${seam('M71 100 L79 100')}
+      ${P('M53 33 L67 33 L64.5 44 L62.5 110 L57.5 110 L55.5 44 Z', acc)}${P('M56 108 L60 108 L59 118 L55 116 Z', acc, false)}
+      ${hands(130)}`,
+    suit: `${head(shortHair)}
+      ${P('M44 116 L76 116 L74.5 198 L63 198 L60.5 136 L59.5 136 L57 198 L45.5 198 Z', m)}${seam('M51 120 L51 197')}${seam('M69 120 L69 197')}
+      ${P('M42 196 L59 196 Q60 203 57 205 L42 205 Q39 203 42 196 Z', ext)}${P('M61 196 L78 196 Q81 203 78 205 L63 205 Q60 203 61 196 Z', ext)}
+      ${P('M50 39 L70 39 L68 96 L52 96 Z', sec, false)}
+      ${P('M57.5 41 L62.5 41 L63.5 47 L61.5 80 L60 84 L58.5 80 L56.5 47 Z', acc, false)}${P('M57 39.5 L63 39.5 L62.5 45 L57.5 45 Z', acc, false)}
+      ${P('M39 42 L51 39.5 L60 86 L60 124 L38 122 Z', m)}${P('M81 42 L69 39.5 L60 86 L60 124 L82 122 Z', m)}
+      ${P('M51 39.5 L58 74 L49 56 L46 44 Z', m)}${P('M69 39.5 L62 74 L71 56 L74 44 Z', m)}
+      ${seam('M51 39.5 L58 74')}${seam('M69 39.5 L62 74')}
+      ${P('M66 58 L72 56.5 L72.5 60 L66.5 61 Z', acc, false)}
+      ${seam('M42 104 L52 104')}${seam('M68 104 L78 104')}${dot(60, 96, 1.4, ext)}${dot(60, 108, 1.4, ext)}
+      ${P('M39 42 Q33 46 31 60 L28 124 L35 125 L40 84 L44 58 Z', m)}${P('M81 42 Q87 46 89 60 L92 124 L85 125 L80 84 L76 58 Z', m)}
+      ${P('M28 122 L35 123 L34.6 127 L27.8 126 Z', sec, false)}${P('M92 122 L85 123 L85.4 127 L92.2 126 Z', sec, false)}
+      ${hands(132)}`,
+    sport: `${head(pony)}
+      ${P('M45 112 L75 112 L72 188 L63.5 190 L60.5 130 L59.5 130 L56.5 190 L48 188 Z', sec)}
+      <path d="M46.5 116 L49.5 186" stroke="${acc}" stroke-width="2.2"/><path d="M73.5 116 L70.5 186" stroke="${acc}" stroke-width="2.2"/>
+      ${P('M48 185 L57 187 L56.8 192 L48 190 Z', sec)}${P('M72 185 L63 187 L63.2 192 L72 190 Z', sec)}
+      ${P('M41 191 L58 191 Q61 196 59 203 L40 203 Q37 199 41 191 Z', ext)}${P('M62 191 L79 191 Q83 199 80 203 L61 203 Q59 196 62 191 Z', ext)}
+      <path d="M41 200 L59 200 M61 200 L80 200" stroke="${acc}" stroke-width="2"/>${seam('M45 195 L52 192')}${seam('M75 195 L68 192')}
+      ${P('M40 44 Q60 38 80 44 L82 116 L38 116 Z', m)}
+      ${P('M51 36 L69 36 L70 46 Q60 50 50 46 Z', m)}${seam('M60 38 L60 116')}${P('M59.3 38 L60.7 38 L60.7 50 L59.3 50 Z', ext, false)}
+      ${P('M38 110 L82 110 L82 116 L38 116 Z', acc, false)}
+      ${P('M40 44 Q34 48 32 60 L28 124 L36 125 L41 84 L45 58 Z', m)}${P('M80 44 Q86 48 88 60 L92 124 L84 125 L79 84 L75 58 Z', m)}
+      <path d="M37 47 Q32 70 30.5 122" fill="none" stroke="${acc}" stroke-width="2.2"/><path d="M83 47 Q88 70 89.5 122" fill="none" stroke="${acc}" stroke-width="2.2"/>
+      ${P('M28 120 L36 121 L35.7 126 L27.7 125 Z', acc, false)}${P('M92 120 L84 121 L84.3 126 L92.3 125 Z', acc, false)}
+      ${hands(130)}`,
   }[kind];
-  return `<svg viewBox="0 0 100 148" role="img" aria-label="${kind} outfit">${fig}</svg>`;
+  return `<svg viewBox="0 0 120 214" role="img" aria-label="${kind} outfit"><defs><linearGradient id="${g}" x1="0" x2="1" y1="0" y2="0">
+    <stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient></defs>
+    <ellipse cx="60" cy="206" rx="30" ry="3.5" fill="rgba(0,0,0,.12)"/>${fig}</svg>`;
 }
-const OUTFITS = [['everyday', 'Everyday'], ['kimono', 'Kimono'], ['jacket', 'Jacket and dress']];
+const OUTFITS = [['everyday', 'Everyday'], ['suit', 'Suit'], ['jacket', 'Jacket and dress'], ['sport', 'Sportswear'], ['kimono', 'Kimono']];
 function clothesHtml(r, s, [h]) {
-  return `<div class="posters">${OUTFITS.map(([k, name], i) => `<figure class="outfit" style="--hf:${esc(stack(h))};--hw:${headWeight(h)}">
+  return `<div class="looks">${OUTFITS.map(([k, name], i) => `<figure class="outfit" style="--hf:${esc(stack(h))};--hw:${headWeight(h)}">
     ${outfitSvg(k, r, s)}<figcaption><small>Look ${String(i + 1).padStart(2, '0')}</small>${name}</figcaption></figure>`).join('')}</div>`;
 }
 // Main piece, second piece and accent, with Wada's proportions
@@ -876,7 +921,7 @@ function proportionsHtml(r, s) {
 function thumbHtml(format, r, fonts, hexes) {
   const id = x => x, vars = `--hf:${esc(stack(fonts[0]))};--bf:${esc(stack(fonts[1]))};--hw:${headWeight(fonts[0])}`;
   if (format === 'slides') return `<div style="${vars}">${titleSlide(r, id, hexes, 'Colors')}</div>`;
-  if (format === 'clothes') return `<div class="outfit mini">${outfitSvg('everyday', r, id)}</div>`;
+  if (format === 'clothes') return `<div class="outfit mini">${['everyday', 'suit', 'sport'].map(k => outfitSvg(k, r, id)).join('')}</div>`;
   if (format === 'poster') return `<div class="poster-lg p-sun mini" style="background:${r.bg};color:${r.text};${vars}"><i class="sun" style="background:${r.accent}"></i><h4>Spring</h4></div>`;
   return `<div class="mini-site" style="background:${r.bg};color:${r.text};${vars}"><i style="background:${r.surface}"></i><h4>The spring collection</h4><b style="background:${r.accent};color:${r.accentText}">Shop now</b></div>`;
 }
