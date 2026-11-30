@@ -54,6 +54,8 @@ const state = { hex: '#c0504d', selected: null, near: [], art: 'swatch', ratio: 
 
 function setColor(hex, fromDictionary) {
   state.hex = hex;
+  if (picked && state.page === 'design') toast('Back to the suggested palette for this color', hex);
+  picked = null;
   $('picker').value = hex;
   if (document.activeElement !== $('hex')) $('hex').value = hex;
   const lab = toLab(hex);
@@ -67,10 +69,10 @@ function setColor(hex, fromDictionary) {
   clearTimeout(urlTimer);
   urlTimer = setTimeout(() => { urlTimer = 0; history.replaceState(null, '', shareUrl()); }, 250);
   // At most one render per 16 ms (about one per frame) while the picker is dragged
-  if (!frame) frame = setTimeout(() => { frame = 0; renderSpine(); renderPage(true); }, 16);
+  if (!frame) frame = setTimeout(() => { frame = 0; renderSpine(); updateWorkDots(); renderPage(true); }, 16);
 }
 let frame = 0, urlTimer = 0;
-const shareUrl = () => `${location.pathname}?c=${state.hex.slice(1)}${location.hash}`;
+const shareUrl = () => `${location.pathname}?c=${state.hex.slice(1)}${picked ? `&p=${paletteCode(picked)}` : ''}${picked || location.hash === '#design' ? `&d=${designParam()}` : ''}${location.hash}`;
 // The accent made dark enough to read as text on the page (4.5:1 or more), same hue
 function inkOn(hex, bg = '#f4efe6') {
   let { L, C, h } = toOklch(hex), x = hex;
@@ -85,18 +87,18 @@ function setList(el, key, html) {
 }
 
 // ---------- Pages ----------
-const PAGES = ['find', 'browse', 'generate', 'type', 'guide', 'saved'];
+const PAGES = ['find', 'browse', 'generate', 'design', 'type', 'guide', 'saved'];
 function showPage() {
   const h = location.hash.slice(1);
   state.page = PAGES.includes(h) ? h : 'find';
   document.body.className = 'p-' + state.page;
   $$('[data-page]').forEach(el => el.hidden = el.dataset.page !== state.page);
-  $$('[data-tab]').forEach(el => { const on = el.dataset.tab === state.page; el.classList.toggle('on', on); el.toggleAttribute('aria-current', on); if (on) el.setAttribute('aria-current', 'page'); });
+  $$('[data-tab]').forEach(el => { const on = el.dataset.tab === state.page || (el.dataset.tab === 'guide' && state.page === 'type'); el.classList.toggle('on', on); el.toggleAttribute('aria-current', on); if (on) el.setAttribute('aria-current', 'page'); });
   renderPage();
 }
 function renderPage(fromColor) {
   if (fromColor && (state.page === 'saved' || (state.page === 'browse' && $('bSort').value !== 'near'))) return;
-  ({ find: renderFind, browse: renderBrowse, generate: renderGenerate, type: renderType, guide: renderGuide, saved: renderSaved })[state.page]();
+  ({ find: renderFind, browse: renderBrowse, generate: renderGenerate, design: renderDesign, type: renderType, guide: renderGuide, saved: renderSaved })[state.page]();
 }
 // popstate fires for hash changes and for Back/Forward between ?c= values
 window.addEventListener('popstate', () => {
@@ -129,10 +131,10 @@ function renderSpine() {
 // ---------- Palette card (used by Find, Browse and Generate) ----------
 // p: { hexes, names, title, num, why, tones, mine (index of the user's color), k }
 // Color first: names and hex codes show on hover, tools are icons,
-// and the details are in tooltips and in the Preview window.
+// and the details are in tooltips and on the Design page.
 const ICONS = {
   copy: '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
-  preview: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 13h6M7 16h4"/></svg>',
+  design: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 13h6M7 16h4"/></svg>',
   export: '<svg viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg>',
   save: '<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></svg>',
   link: '<svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>',
@@ -144,12 +146,13 @@ function card(p) {
     <button class="band${i === p.mine ? ' mine' : ''}${i === p.near ? ' near' : ''}" data-hex="${h}" aria-label="Copy ${esc(p.names[i])} ${h}${i === p.near ? ', closest to your color' : ''}"
       style="--w:${w[i]};background:${h};color:${textOn(h)}"><span><b>${esc(i === p.mine ? 'Your color' : p.names[i])}</b>${h}</span></button>`).join('')}</div>`;
   const on = isSaved(p.hexes);
-  const tools = [['save', on ? 'Remove from saved' : 'Save this palette'], ['copy', 'Copy all hex codes'], ['preview', 'Preview in a sample UI, with contrast and color-blindness checks'], ['export', 'Export as CSS, Tailwind or design tokens']]
+  const tools = [['save', on ? 'Remove from saved' : 'Save this palette'], ['copy', 'Copy all hex codes'], ['export', 'Export as CSS, Tailwind or design tokens']]
     .map(([a, label]) => `<button data-act="${a}" title="${label}" aria-label="${label}"${a === 'save' ? ` aria-pressed="${on}"` : ''}>${ICONS[a]}</button>`).join('');
-  return `<article class="combo${on ? ' saved' : ''}" style="--i:${Math.min(p.k || 0, 12)}" data-num="${p.num || ''}" data-hexes="${p.hexes.join(',')}" data-names="${esc(JSON.stringify(p.names))}" data-title="${esc(p.title)}" data-why="${esc(p.why || '')}">
+  const cur = keyOf(workPalette().hexes) === keyOf(p.hexes);
+  return `<article class="combo${on ? ' saved' : ''}${cur ? ' current' : ''}" style="--i:${Math.min(p.k || 0, 12)}" data-num="${p.num || ''}" data-hexes="${p.hexes.join(',')}" data-names="${esc(JSON.stringify(p.names))}" data-title="${esc(p.title)}" data-why="${esc(p.why || '')}">
     <div class="art">${art}<div class="tools">${tools}</div></div>
     <div class="meta"><span class="pattern" title="${esc(p.explain || p.why || '')}">${esc(p.title)}</span>${p.num ? `<span class="num" title="Palette No. ${p.num} in Wada's book">No. ${p.num}</span>` : ''}
-      <div class="meta-row">${contrastPill(p.hexes, p.names)}</div></div>
+      <div class="meta-row">${contrastPill(p.hexes, p.names)}<button class="design-btn" data-act="design" title="See this palette as slides, posters or a website">${cur ? 'In Design ✓' : 'Design →'}</button></div></div>
   </article>`;
 }
 function wadaCard(n, k, useMine, markNear) {
@@ -227,7 +230,7 @@ function renderFindMore(list, filter, readable) {
 }
 $('matches').onclick = e => {
   const b = e.target.closest('.match'); if (!b) return;
-  state.selected = state.near[b.dataset.i].c; renderSpine(); renderFind();
+  state.selected = state.near[b.dataset.i].c; picked = null; renderSpine(); renderFind(); updateWorkDots(); syncUrl();
 };
 // The pattern menu lists only the patterns of this color's palettes, with their count.
 // It returns the selected pattern, or '' when that pattern is not in the list any more.
@@ -289,6 +292,9 @@ function harmonyList() {
     if (snap) {
       hexes = hexes.map((h, i) => i === mine ? h : nearest(h).hex);
       names = hexes.map((h, i) => i === mine ? 'Your color' : nearest(h).name);
+      // Two steps can snap to the same Wada color: keep it once
+      const keep = hexes.map((h, i) => hexes.indexOf(h) === i);
+      names = names.filter((_, i) => keep[i]); mine = keep.slice(0, mine + 1).filter(Boolean).length - 1; hexes = hexes.filter((_, i) => keep[i]);
     }
     const info = analyse(hexes);
     return { title, why: `${desc} Wada pattern: ${info.pattern}.`, hexes, names, mine, tones: info.tones };
@@ -489,22 +495,25 @@ const FONTS = {
 };
 const stack = f => f === 'system-ui' ? `system-ui, ${FONTS[f][1]}` : `"${f}", ${FONTS[f][1]}`;
 const headWeight = f => FONTS[f][2] || 700;
-// One stylesheet per family, added once. The browser downloads a font file only when text uses it.
+// One stylesheet per family from fonts/ (this site hosts its fonts), added once.
+// The browser downloads a font file only when text uses it.
 const loadedFonts = new Set();
 function loadFonts(...families) {
   families.forEach(f => {
     const [spec, , , preloaded] = FONTS[f];
     if (!spec || preloaded || loadedFonts.has(f)) return;
     loadedFonts.add(f);
-    document.head.insertAdjacentHTML('beforeend', `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${spec}&display=swap">`);
+    document.head.insertAdjacentHTML('beforeend', `<link rel="stylesheet" href="fonts/${f.toLowerCase().replaceAll(' ', '-')}.css">`);
   });
 }
 const fontLink = f => f === 'system-ui' ? '<span>System font</span>' : `<a href="https://fonts.google.com/specimen/${f.replaceAll(' ', '+')}" target="_blank" rel="noopener" title="Open ${f} on Google Fonts">${f}</a>`;
-function fontCss(h, b) {
+function fontImport(h, b) {
   const specs = [...new Set([h, b])].map(f => FONTS[f][0]).filter(Boolean);
   return `/* ${h === b ? h : `${h} + ${b}`}${specs.length ? ', free from Google Fonts' : ''} */\n`
-    + (specs.length ? `@import url("https://fonts.googleapis.com/css2?${specs.map(s => 'family=' + s).join('&')}&display=swap");\n\n` : '')
-    + `body { font-family: ${stack(b)}; line-height: 1.5; }\nh1, h2, h3 { font-family: ${stack(h)}; font-weight: ${headWeight(h)}; line-height: 1.15; }`;
+    + (specs.length ? `/* For visitors in the EU, download the fonts and host them yourself. */\n@import url("https://fonts.googleapis.com/css2?${specs.map(s => 'family=' + s).join('&')}&display=swap");\n` : '');
+}
+function fontCss(h, b) {
+  return fontImport(h, b) + `\nbody { font-family: ${stack(b)}; line-height: 1.5; }\nh1, h2, h3 { font-family: ${stack(h)}; font-weight: ${headWeight(h)}; line-height: 1.15; }`;
 }
 
 // What people make, and three pairings for each: [heading font, text font, why]
@@ -549,9 +558,9 @@ const USES = [
       ['Noto Serif JP', 'Noto Serif JP', 'Mincho (serif) style for long or formal text.'],
       ['Zen Kaku Gothic New', 'Zen Kaku Gothic New', 'Gothic (sans) style with a soft, modern feel.']] },
 ];
-let typeUse = 'read', deckPair = 0, scaleRatio = 1.25, lineH = 1.5, weight = 400;
+let typeUse = 'read', scaleRatio = 1.25, lineH = 1.5, weight = 400;
 $('uses').innerHTML = USES.map(u => `<button class="use" data-use="${u.id}" aria-pressed="false"><b style="font-family:${esc(stack(u.pairs[0][0]))}">${u.glyph}</b><span>${u.label}</span><small>${u.ex}</small></button>`).join('');
-$('uses').onclick = e => { const b = e.target.closest('[data-use]'); if (b) { typeUse = b.dataset.use; deckPair = 0; renderSpecs(); } };
+$('uses').onclick = e => { const b = e.target.closest('[data-use]'); if (b) { typeUse = b.dataset.use; renderSpecs(); } };
 $('tSample').oninput = () => renderSpecs();
 
 // Your color in its first Wada palette with 3 or more colors
@@ -560,61 +569,59 @@ function wadaPalette() {
   const cs = COMBOS[n];
   return { n, hexes: cs.map(c => c === state.selected ? state.hex : c.hex), names: cs.map(c => c === state.selected ? 'Your color' : c.name), title: `Wada No. ${n} with your color`, num: n };
 }
+// Five chart bars in the palette colors that show on the background
+const bars = (r, hexes) => { const cs = hexes.filter(x => x !== r.bg); const list = cs.length ? cs : [r.text]; return Array.from({ length: 5 }, (_, i) => list[i % list.length]); };
+// Title slide: text on the background, a block of the accent, and the palette as a thin strip
+function titleSlide(r, s, hexes, title = 'Colors that work together') {
+  return `<div class="slide s-title" style="background:${s(r.bg)};color:${s(r.text)}"><i class="s-block" style="background:${s(r.accent)}"></i>
+    <small>Design review · 2026</small><h4>${esc(title)}</h4><p>Studio Kaze</p>
+    <div class="s-strip">${hexes.map(x => `<i style="background:${s(x)}"></i>`).join('')}</div></div>`;
+}
 // A short deck: title, bullets, chart and quote. r = color roles, s = vision filter.
 function slidesHtml(r, s, [h, b], hexes) {
   return `<div class="deck" style="--hf:${esc(stack(h))};--bf:${esc(stack(b))};--hw:${headWeight(h)}">
-    <div class="slide s-title" style="background:${s(r.accent)};color:${s(r.accentText)}"><small>Design review · 2026</small><h4>Colors that work together</h4><p>Studio team</p></div>
+    ${titleSlide(r, s, hexes)}
     <div class="slide" style="background:${s(r.bg)};color:${s(r.text)}"><h4>What we learned</h4><ul style="--dot:${s(r.accent)}"><li>Fewer colors, more contrast</li><li>One font family for text</li><li>Big type reads from far away</li></ul></div>
-    <div class="slide" style="background:${s(r.bg)};color:${s(r.text)}"><h4>Visitors grew 42%</h4><div class="chart">${hexes.filter(x => x !== r.bg).map((x, i) => `<i style="height:${35 + i * 25}%;background:${s(x)}"></i>`).join('')}</div></div>
+    <div class="slide" style="background:${s(r.bg)};color:${s(r.text)}"><h4>Visitors grew 42%</h4><div class="chart">${bars(r, hexes).map((x, i) => `<i style="height:${[38, 52, 46, 70, 92][i]}%;background:${s(x)}"></i>`).join('')}</div></div>
     <div class="slide s-quote" style="background:${s(r.surface)};color:${s(r.surfaceText)}"><blockquote>“This fact makes color the most relative medium in art.”</blockquote><small>Josef Albers, 1963</small></div>
   </div>`;
 }
+// [name, foreground, background, needed ratio, kind]. Only text checks decide "Readable".
 const SLIDE_CHECKS = r => [
-  ['Bullet text on slide', r.text, r.bg, 4.5, 'SC 1.4.3'],
-  ['Title slide text', r.accentText, r.accent, 4.5, 'projector'],
-  ['Quote text on slide', r.surfaceText, r.surface, 4.5, 'SC 1.4.3'],
-  ['Accent against slide', r.accent, r.bg, 3, 'SC 1.4.11'],
+  ['Text on slides', r.text, r.bg, 4.5, 'text'],
+  ['Quote text', r.surfaceText, r.surface, 4.5, 'text'],
+  ['Color block against slide', r.accent, r.bg, 3, 'shape'],
 ];
-const checksTable = checks => `<table><tr><th>Check</th><th>Colors</th><th>Ratio</th><th>Needs</th><th>Result</th></tr>
-  ${checks.map(([name, fg, bg, need, sc]) => { const c = contrast(fg, bg); return `<tr><td>${name}</td><td><i style="background:${fg}"></i> on <i style="background:${bg}"></i></td>
-    <td>${ratio1(c)}:1</td><td>${need}:1 <small>${sc}</small></td><td class="${c >= need ? 'pass' : 'failc'}">${c >= need ? 'Pass' : 'Fail'}</td></tr>`; }).join('')}</table>`;
+const KIND = { text: 'for text', large: 'for large text', shape: 'for shapes' };
+const checksTable = checks => `<table><tr><th>Check</th><th>Colors</th><th>Contrast</th><th>Needs</th><th>Result</th></tr>
+  ${checks.map(([name, fg, bg, need, kind]) => { const c = contrast(fg, bg), pass = c >= need, shape = kind === 'shape';
+    return `<tr><td>${name}</td><td><i style="background:${fg}"></i> on <i style="background:${bg}"></i></td>
+    <td>${ratio1(c)}:1</td><td>${need}:1 <small>${KIND[kind]}</small></td><td class="${pass ? 'pass' : shape ? 'weak' : 'failc'}">${pass ? (shape ? 'Clear' : 'Pass') : shape ? 'Hard to see' : 'Fail'}</td></tr>`; }).join('')}</table>`;
 
+const USE_FORMAT = { slides: 'slides', edit: 'poster', brand: 'poster' };
 function renderSpecs() {
-  const u = USES.find(x => x.id === typeUse), hex = state.hex, ok = toOklch(hex);
+  const u = USES.find(x => x.id === typeUse), p = workPalette();
   $$('#uses [data-use]').forEach(b => b.setAttribute('aria-pressed', b.dataset.use === typeUse));
   loadFonts(...USES.map(x => x.pairs[0][0]), ...u.pairs.flat().filter(f => FONTS[f]));
-  $('tSample').closest('label').hidden = !!u.slides;
-  if (u.slides) {
-    const p = wadaPalette(), r = roles(p.hexes, false), pair = u.pairs[deckPair];
-    $('specs').className = 'deck-view';
-    $('specs').innerHTML = `<div class="deck-head"><div class="seg" role="group" aria-label="Font pairing">${u.pairs.map(([h, b], i) => `<button data-pair="${i}" class="${i === deckPair ? 'on' : ''}" aria-pressed="${i === deckPair}">${h === b ? h : `${h} + ${b}`}</button>`).join('')}</div>
-      <p class="spec-why">${pair[2]} Colors: ${esc(p.title)}.</p>
-      <div class="deck-actions"><button class="btn ghost" id="deckPreview">Test in Preview</button><button class="btn ghost" data-css="${deckPair}">Copy CSS</button></div></div>
-      ${slidesHtml(r, x => x, pair, p.hexes)}
-      <div class="deck-checks">${checksTable(SLIDE_CHECKS(r))}</div>`;
-    return;
-  }
   const own = $('tSample').value.trim();
-  const grounds = [
-    { bg: '#fffdf9', fg: '#1d1b18', kick: inkOn(hex, '#fffdf9') },
-    { bg: fromOklch(0.95, Math.min(ok.C, 0.018), ok.h), fg: '#1d1b18' },
-    { bg: fromOklch(0.25, Math.min(ok.C * 0.6, 0.06), ok.h), fg: '#f4efe6', kick: fromOklch(0.84, Math.min(ok.C, 0.12), ok.h) },
-  ];
-  grounds[1].kick = inkOn(hex, grounds[1].bg);
-  $('specs').className = 'specs';
   $('specs').innerHTML = u.pairs.map(([h, b, why], i) => {
-    const g = grounds[i], code = `<pre><span style="color:${g.kick}">const</span> accent = "${hex}";\n<span style="color:${g.kick}">if</span> (ratio >= 4.5) ship();</pre>`;
-    return `<article class="spec">
-      <div class="spec-art" style="background:${g.bg};color:${g.fg};--hf:${esc(stack(h))};--bf:${esc(stack(b))};--hw:${headWeight(h)}">
-        <small style="color:${g.kick}">${esc(u.label)}</small>
+    const r = themeRoles(p.hexes, ['light', 'color', 'dark'][i]);
+    const kick = contrast(r.accent, r.bg) >= 3 ? r.accent : r.text;
+    const vars = `--hf:${esc(stack(h))};--bf:${esc(stack(b))};--hw:${headWeight(h)}`;
+    const code = `<pre><span style="color:${kick}">const</span> accent = "${r.accent}";\n<span style="color:${kick}">if</span> (ratio >= 4.5) ship();</pre>`;
+    const art = u.slides
+      ? `<div class="spec-art spec-slide" style="${vars}">${titleSlide(r, x => x, p.hexes, own || 'Colors that work together')}</div>`
+      : `<div class="spec-art" style="background:${r.bg};color:${r.text};${vars}">
+        <small style="color:${kick}">${esc(u.label)}</small>
         <h3>${esc(own || u.head)}</h3>
         ${u.code ? code : `<p>${esc(u.body)}</p>`}
-        <div class="spec-ui">${u.ui ? `<span class="spec-btn" style="background:${hex};color:${textOn(hex)}">Save changes</span>` : ''}${u.glyphs ? `<span class="glyphs">${u.glyphs}</span>` : ''}</div>
-      </div>
+        <div class="spec-ui">${u.ui ? `<span class="spec-btn" style="background:${r.accent};color:${r.accentText}">Save changes</span>` : ''}${u.glyphs ? `<span class="glyphs">${u.glyphs}</span>` : ''}</div>
+      </div>`;
+    return `<article class="spec">${art}
       <div class="spec-meta">
         <div class="spec-names">${h === b ? fontLink(h) : `${fontLink(h)} <i>+</i> ${fontLink(b)}`}</div>
         <p class="spec-why">${why}</p>
-        <button class="btn ghost" data-css="${i}">Copy CSS</button>
+        <div class="spec-actions"><button class="btn" data-design="${i}">Use in Design</button><button class="btn ghost" data-css="${i}">Copy CSS</button></div>
       </div></article>`;
   }).join('');
 }
@@ -622,9 +629,8 @@ $('specs').onclick = e => {
   const u = USES.find(x => x.id === typeUse);
   const c = e.target.closest('[data-css]');
   if (c) { const [h, b] = u.pairs[c.dataset.css]; return copy(fontCss(h, b), state.hex, 'Copied font CSS'); }
-  const p = e.target.closest('[data-pair]');
-  if (p) { deckPair = Number(p.dataset.pair); return renderSpecs(); }
-  if (e.target.closest('#deckPreview')) { mKind = 'slides'; mFont = `slides:${deckPair}`; openModal(wadaPalette(), 'preview'); }
+  const d = e.target.closest('[data-design]');
+  if (d) { design.format = USE_FORMAT[typeUse] || 'site'; design.font = `${typeUse}:${d.dataset.design}`; design.theme = ['light', 'color', 'dark'][d.dataset.design]; location.hash = 'design'; }
 };
 
 // The rules, each with a small demo made from your color
@@ -661,7 +667,7 @@ function renderType() {
     return `<div style="background:${bg};color:${fg}"><small class="cap">${cap} · ${ratio1(r)}:1</small>${rows.map(([n, px, w, need]) => `<p style="font-size:${px}px;font-weight:${w}">${n}<span class="${r >= need ? 'pass' : 'failc'}">${r >= need ? '✓' : '✕'} ${need}:1</span></p>`).join('')}</div>`;
   }).join('')}</div>`;
   // Slides from far away
-  const p = wadaPalette(), rr = roles(p.hexes, false);
+  const p = workPalette(), rr = roles(p.hexes, false);
   $('demoSlides').innerHTML = `<div class="far" style="background:${rr.bg};color:${rr.text}">${[[12, 'no'], [18, 'no'], [24, 'ok'], [36, 'ok']].map(([pt, v]) => `<p style="font-size:calc(${pt} / 845 * 100cqw)"><span class="${v === 'ok' ? 'pass' : 'failc'}">${v === 'ok' ? '✓' : '✕'}</span> ${pt} pt text on a slide</p>`).join('')}</div>`;
   // Variable font weight
   $('demoWeight').innerHTML = `<div class="weight"><b id="wSample" style="font-weight:${weight};color:${ink}">Aa</b><label class="slider"><span>Weight</span><input type="range" id="wRange" min="100" max="900" step="1" value="${weight}"><b id="wOut">${weight}</b></label><small>Inter: one variable file holds every weight from 100 to 900.</small></div>`;
@@ -679,7 +685,7 @@ $('page-type').addEventListener('click', e => {
   if (e.target.closest('#copyType')) copy(`:root {\n${STEPS.map(([n, k]) => `  --text-${n}: ${+(scaleRatio ** k).toFixed(3)}rem;`).join('\n')}\n}`, state.hex, 'Copied type scale');
 });
 
-// ---------- Preview and export ----------
+// ---------- Export window ----------
 const modal = $('modal');
 let current = null; // { hexes, names, title }
 function openModal(p, tab) {
@@ -691,66 +697,221 @@ function openModal(p, tab) {
   setTab(tab);
   modal.showModal();
 }
-function setTab(tab) {
-  $$('[data-mtab]').forEach(b => b.classList.toggle('on', b.dataset.mtab === tab));
-  $('mPreview').hidden = tab !== 'preview'; $('mExport').hidden = tab !== 'export';
-  tab === 'preview' ? renderPreview() : renderExport();
-}
-// Give each palette color a role in a sample website
+function setTab() { renderExport(); }
+// Give each palette color a role: background, text, accent, surface.
+// When no palette color is light (or dark) enough, the background is a near-white
+// (or near-black) in the hue of the palette's strongest color.
+const strongest = hexes => hexes.reduce((x, y) => toOklch(y).C > toOklch(x).C ? y : x);
 function roles(hexes, dark) {
   const byLight = [...hexes].sort((a, b) => luminance(b) - luminance(a));
-  const bg = dark ? byLight.at(-1) : byLight[0];
+  let bg = dark ? byLight.at(-1) : byLight[0];
+  const L = toOklch(bg).L;
+  if (dark ? L > 0.35 : L < 0.8) bg = fromOklch(dark ? 0.2 : 0.97, 0.015, toOklch(strongest(hexes)).h);
+  return rolesOn(bg, hexes);
+}
+function rolesOn(bg, hexes) {
   let rest = hexes.filter(h => h !== bg);
-  let text = rest.reduce((x, y) => contrast(y, bg) > contrast(x, bg) ? y : x, rest[0] || bg);
-  if (contrast(text, bg) < 4.5) text = textOn(bg);
+  const readable = rest.filter(h => contrast(h, bg) >= 4.5);
+  const text = readable.length ? best(bg, readable) : textOn(bg);
   rest = rest.filter(h => h !== text);
-  const accent = rest.length ? rest.reduce((x, y) => toOklch(y).C > toOklch(x).C ? y : x) : text;
-  const accentText = [...hexes, '#000000', '#ffffff'].reduce((x, y) => contrast(y, accent) > contrast(x, accent) ? y : x);
-  const surface = rest.find(h => h !== accent) || bg;
+  const accent = rest.length ? strongest(rest) : text;
+  const accentText = best(accent, [...hexes, '#000000', '#ffffff']);
+  // A card color: a palette color, or the background made a little lighter or darker
+  const ok = toOklch(bg);
+  const surface = rest.find(h => h !== accent) || fromOklch(ok.L > 0.5 ? ok.L - 0.06 : ok.L + 0.08, ok.C, ok.h);
   const surfaceText = [text, ...hexes, '#000000', '#ffffff'].find(h => contrast(h, surface) >= 4.5) || textOn(surface);
   return { bg, text, accent, accentText, surface, surfaceText };
 }
-let mKind = 'site', mFont = '';
-$('mFont').innerHTML = `<option value="">Fonts: Fraunces + DM Sans</option>` + USES.map(u => `<optgroup label="${u.label}">${u.pairs.map(([h, b], i) => `<option value="${u.id}:${i}">${h === b ? h : `${h} + ${b}`}</option>`).join('')}</optgroup>`).join('');
-function previewFonts() {
-  if (!mFont) return ['Fraunces', 'DM Sans'];
-  const [id, i] = mFont.split(':');
-  return USES.find(u => u.id === id).pairs[i];
+// ---------- Design: one working palette, shown as slides, posters or a website ----------
+// The working palette follows your color (a suggested Wada palette) until you pick one.
+// Picking a new color goes back to the suggestion for that color.
+let picked = null;
+const design = { format: 'slides', theme: 'light', font: '', vision: 'normal' };
+const FORMAT_FONT = { slides: 'slides:0', poster: 'edit:0', site: 'ui:0' };
+const workPalette = () => picked || suggestedPalette();
+function suggestedPalette() {
+  const p = wadaPalette();
+  return { ...p, why: `${INFO[p.num].pattern} · Suggested for your color` };
 }
-function renderPreview() {
-  const vision = $('mVision').value, r = roles(current.hexes, $('mDark').checked);
-  const s = h => simulate(h, vision), fonts = previewFonts();
-  loadFonts(fonts[0], fonts[1]);
-  $('mFont').value = mFont;
-  $$('[data-kind]').forEach(b => { b.classList.toggle('on', b.dataset.kind === mKind); b.setAttribute('aria-pressed', b.dataset.kind === mKind); });
-  if (mKind === 'slides') {
-    $('mSite').innerHTML = slidesHtml(r, s, fonts, current.hexes);
-    $('mChecks').innerHTML = checksTable(SLIDE_CHECKS(r)) + `<p class="note">Projectors lower contrast, so the title slide also needs 4.5:1. Text sizes follow 36pt titles and 24pt text on a 16:9 slide.</p>`;
-    return;
-  }
-  $('mSite').innerHTML = `<div class="site" style="background:${s(r.bg)};color:${s(r.text)};--hf:${esc(stack(fonts[0]))};--bf:${esc(stack(fonts[1]))};--hw:${headWeight(fonts[0])}">
-    <div class="site-nav"><b>Studio</b><span>Work</span><span>About</span><span class="site-pill" style="border-color:${s(r.accent)}">Contact</span></div>
+// Keep the address bar in step with the palette and design, unless a color change is pending
+function syncUrl() { if (!urlTimer) history.replaceState(null, '', shareUrl()); }
+function pickPalette(p, go = true) {
+  const book = p.num && COMBOS[p.num], mine = book && keyOf(book.map(c => c.hex)) !== keyOf(p.hexes);
+  picked = { hexes: p.hexes, names: mine ? book.map(c => p.hexes.includes(c.hex) ? c.name : 'Your color') : p.names,
+    title: book ? `Wada No. ${p.num}${mine ? ' with your color' : ''}` : p.title, why: book ? INFO[p.num].pattern : p.why || '', num: p.num || 0 };
+  updateWorkDots();
+  if (go) location.hash = 'design'; else { renderPage(); syncUrl(); }
+}
+const fontKey = () => design.font || FORMAT_FONT[design.format];
+function fontPair(key = fontKey()) {
+  const [id, i] = key.split(':');
+  return (USES.find(u => u.id === id) || USES[0]).pairs[i] || USES[0].pairs[0];
+}
+
+// Three color themes for one palette: light, dark, and the strongest color as background
+function colorRoles(hexes) {
+  // The strongest color that is not already the light or the dark background
+  const byLight = [...hexes].sort((a, b) => luminance(b) - luminance(a));
+  const middle = hexes.filter(h => h !== byLight[0] && h !== byLight.at(-1));
+  return rolesOn(strongest(middle.length ? middle : hexes), hexes);
+}
+const best = (bg, list) => list.reduce((x, y) => contrast(y, bg) > contrast(x, bg) ? y : x);
+const THEMES = [['light', 'Light'], ['dark', 'Dark'], ['color', 'Color']];
+// Themes whose background is not the same as an earlier one (two-color palettes can give two)
+function themesFor(hexes) {
+  const seen = new Set();
+  return THEMES.filter(([t]) => { const bg = themeRoles(hexes, t).bg; if (seen.has(bg)) return false; seen.add(bg); return true; });
+}
+const themeRoles = (hexes, theme) => theme === 'color' ? colorRoles(hexes) : roles(hexes, theme === 'dark');
+
+// Website sample
+function siteHtml(r, s, [h, b], hexes) {
+  return `<div class="site" style="background:${s(r.bg)};color:${s(r.text)};--hf:${esc(stack(h))};--bf:${esc(stack(b))};--hw:${headWeight(h)}">
+    <div class="site-nav"><b>Studio Kaze</b><span>Shop</span><span>Journal</span><span class="site-pill" style="border-color:${s(r.accent)}">Visit us</span></div>
     <div class="site-body">
-      <div><h4>Colors that work together</h4>
-        <p>This sample page uses the palette. Read the text, look at the button and the chart, then check the numbers below.</p>
-        <button style="background:${s(r.accent)};color:${s(r.accentText)}">Get started</button>
-        <button class="outline" style="border-color:${s(r.text)};color:${s(r.text)}">Learn more</button></div>
-      <div class="site-card" style="background:${s(r.surface)};color:${s(r.surfaceText)}"><small>Visitors</small><b>12,480</b>
-        <div class="chart">${current.hexes.map((h, i) => `<i style="height:${40 + ((i * 37) % 55)}%;background:${s(h)}"></i>`).join('')}</div></div>
+      <div><h4>The spring collection</h4>
+        <p>Cloth dyed by hand with plants, in the colors of Kyoto's old streets. Made in small batches.</p>
+        <button style="background:${s(r.accent)};color:${s(r.accentText)}">Shop now</button>
+        <button class="outline" style="border-color:${s(r.text)};color:${s(r.text)}">Our story</button></div>
+      <div class="site-card" style="background:${s(r.surface)};color:${s(r.surfaceText)}"><small>Sold this week</small><b>1,248</b>
+        <div class="chart">${bars({ bg: r.surface, text: r.surfaceText }, hexes).map((x, i) => `<i style="height:${[40, 62, 48, 80, 95][i]}%;background:${s(x)}"></i>`).join('')}</div></div>
     </div></div>`;
-  const checks = [
-    ['Body text on background', r.text, r.bg, 4.5, 'SC 1.4.3'],
-    ['Button label on button', r.accentText, r.accent, 4.5, 'SC 1.4.3'],
-    ['Button against background', r.accent, r.bg, 3, 'SC 1.4.11'],
-    ['Card text on card', r.surfaceText, r.surface, 4.5, 'SC 1.4.3'],
-  ];
-  // How different the palette colors stay for this vision type
-  let minD = Infinity;
-  const sim = current.hexes.map(h => toLab(s(h)));
-  for (let i = 0; i < sim.length; i++) for (let j = i + 1; j < sim.length; j++) minD = Math.min(minD, dist(sim[i], sim[j]));
-  $('mChecks').innerHTML = `${checksTable(checks)}
-    <p class="note">Contrast follows WCAG 2.2 and uses the true colors. ${vision === 'normal' ? '' : `For this vision type, the two closest palette colors are ΔE ${minD.toFixed(0)} apart${minD < 12 ? ', which can be hard to tell apart. Do not use color alone to show meaning.' : ', which is easy to tell apart.'}`}</p>`;
 }
+// Three poster layouts, 3:4
+function postersHtml(r, s, [h, b], hexes) {
+  const others = hexes.filter(x => x !== r.bg), vars = `--hf:${esc(stack(h))};--bf:${esc(stack(b))};--hw:${headWeight(h)}`;
+  const base = `background:${s(r.bg)};color:${s(r.text)};${vars}`;
+  return `<div class="posters">
+    <div class="poster-lg p-grid" style="${base}"><small>Exhibition · 2026</small><h4>Color<br>Week</h4>
+      <div class="blocks">${others.map(x => `<i style="background:${s(x)}"></i>`).join('')}</div><p>Kyoto · 12–18 May</p></div>
+    <div class="poster-lg p-sun" style="${base}"><i class="sun" style="background:${s(r.accent)}"></i><h4>Spring<br>colors</h4><p>Twelve artists, one season</p></div>
+    <div class="poster-lg p-bands" style="${vars}"><div style="background:${s(r.bg)};color:${s(r.text)}"><small>Talk · 7 pm</small><h4>Wada's<br>palettes</h4></div>
+      ${others.map((x, i) => `<i style="background:${s(x)};flex:${others.length - i}"></i>`).join('')}</div>
+  </div>`;
+}
+// A small preview of one theme, for the option buttons
+function thumbHtml(format, r, fonts, hexes) {
+  const id = x => x, vars = `--hf:${esc(stack(fonts[0]))};--bf:${esc(stack(fonts[1]))};--hw:${headWeight(fonts[0])}`;
+  if (format === 'slides') return `<div style="${vars}">${titleSlide(r, id, hexes, 'Colors')}</div>`;
+  if (format === 'poster') return `<div class="poster-lg p-sun mini" style="background:${r.bg};color:${r.text};${vars}"><i class="sun" style="background:${r.accent}"></i><h4>Spring</h4></div>`;
+  return `<div class="mini-site" style="background:${r.bg};color:${r.text};${vars}"><i style="background:${r.surface}"></i><h4>The spring collection</h4><b style="background:${r.accent};color:${r.accentText}">Shop now</b></div>`;
+}
+function designChecks(format, r) {
+  if (format === 'slides') return SLIDE_CHECKS(r);
+  if (format === 'poster') return [
+    ['Text on poster', r.text, r.bg, 4.5, 'text'],
+    ['Shapes against background', r.accent, r.bg, 3, 'shape'],
+  ];
+  return [
+    ['Body text on background', r.text, r.bg, 4.5, 'text'],
+    ['Button label on button', r.accentText, r.accent, 4.5, 'text'],
+    ['Card text on card', r.surfaceText, r.surface, 4.5, 'text'],
+    ['Button against background', r.accent, r.bg, 3, 'shape'],
+  ];
+}
+const readableAll = checks => checks.every(([, fg, bg, need, kind]) => kind === 'shape' || contrast(fg, bg) >= need);
+
+// Other palettes to try: Wada palettes with your color, then three harmonies
+function choices() {
+  const sel = state.selected, mine = $('useMine').checked;
+  const wada = sel.combos.map(n => {
+    const cs = COMBOS[n], hexes = cs.map(c => c === sel && mine ? state.hex : c.hex);
+    return { hexes, names: cs.map(c => c === sel && mine ? 'Your color' : c.name), title: `Wada No. ${n}`, why: INFO[n].pattern, num: n };
+  });
+  const harm = harmonyList().filter(p => ['Complementary', 'Analogous', 'Triadic'].includes(p.title));
+  const all = [...wada, ...harm], work = workPalette();
+  return all.some(c => keyOf(c.hexes) === keyOf(work.hexes)) ? all : [work, ...all];
+}
+function renderDesign() {
+  const p = workPalette(), fonts = fontPair(), s = h => simulate(h, design.vision);
+  const on = isSaved(p.hexes);
+  loadFonts(fonts[0], fonts[1]);
+  // Your palette
+  $('dKicker').textContent = picked ? 'Your palette' : 'Suggested for your color';
+  $('dTitle').textContent = p.title;
+  $('dWhy').textContent = picked ? p.why || '' : `From Wada's book, with your color in it. ${INFO[p.num].pattern}. Pick another palette below or on any palette card.`;
+  $('dSwatches').innerHTML = p.hexes.map((h, i) => `<button class="dsw" data-hex="${h}" style="background:${h};color:${textOn(h)}" title="Copy ${esc(p.names[i])} ${h}"><b>${esc(p.names[i])}</b><span>${h}</span></button>`).join('');
+  const key = keyOf(p.hexes), list = choices();
+  $('dChoices').innerHTML = list.map((c, i) => `<button class="chip${keyOf(c.hexes) === key ? ' on' : ''}" data-choice="${i}" title="${esc(c.title)}: ${esc(c.why || c.names.join(', '))}" aria-pressed="${keyOf(c.hexes) === key}"><span>${c.hexes.map(h => `<i style="background:${h}"></i>`).join('')}</span><small>${c.num ? c.num : esc(c.title.split(' ')[0])}</small></button>`).join('');
+  $('dSave').setAttribute('aria-pressed', on);
+  $('dSave').title = on ? 'Remove from saved' : 'Save this palette';
+  // Controls
+  $$('[data-format]').forEach(b => { b.classList.toggle('on', b.dataset.format === design.format); b.setAttribute('aria-pressed', b.dataset.format === design.format); });
+  $('dFont').value = fontKey();
+  $('dVision').value = design.vision;
+  // Options: one per theme
+  const themes = themesFor(p.hexes);
+  if (!themes.some(([t]) => t === design.theme)) design.theme = themes[0][0];
+  const r = themeRoles(p.hexes, design.theme);
+  $('dOptions').innerHTML = themes.map(([t, label]) => {
+    const ok = readableAll(designChecks(design.format, themeRoles(p.hexes, t)));
+    return `<button class="option${t === design.theme ? ' on' : ''}" data-theme="${t}" aria-pressed="${t === design.theme}" aria-label="${label} option, ${ok ? 'text is readable' : 'some text is hard to read'}">
+      <div class="thumb" aria-hidden="true">${thumbHtml(design.format, themeRoles(p.hexes, t), fonts, p.hexes)}</div>
+      <span><b>${label}</b><small class="${ok ? 'pass' : 'failc'}">${ok ? '✓ Readable' : '✕ Text hard to read'}</small></span></button>`;
+  }).join('');
+  // Canvas
+  $('dCanvas').className = 'canvas c-' + design.format;
+  $('dCanvas').innerHTML = design.format === 'slides' ? slidesHtml(r, s, fonts, p.hexes)
+    : design.format === 'poster' ? postersHtml(r, s, fonts, p.hexes) : siteHtml(r, s, fonts, p.hexes);
+  let minD = Infinity;
+  const sim = p.hexes.map(h => toLab(s(h)));
+  for (let i = 0; i < sim.length; i++) for (let j = i + 1; j < sim.length; j++) minD = Math.min(minD, dist(sim[i], sim[j]));
+  $('dChecks').innerHTML = checksTable(designChecks(design.format, r))
+    + `<p class="note">Contrast follows WCAG 2.2 and uses the true colors. Shapes that only decorate do not need contrast.${design.format === 'slides' ? ' Projectors make colors paler, so aim higher than 4.5:1 for slide text. Sizes follow 36pt titles and 24pt text on a 16:9 slide.' : ''}${design.vision === 'normal' ? '' : minD < 12 ? ' For this vision type, two palette colors look almost the same. Do not use color alone to show meaning.' : ' For this vision type, all palette colors stay easy to tell apart.'}</p>`;
+}
+// Palette roles and fonts as CSS, ready for a project
+function themeCss() {
+  const p = workPalette(), [h, b] = fontPair(), r = themeRoles(p.hexes, design.theme);
+  return `${fontImport(h, b)}
+
+/* ${p.title} · ${THEMES.find(t => t[0] === design.theme)[1]} theme */
+:root {
+  --bg: ${r.bg};
+  --text: ${r.text};
+  --accent: ${r.accent};
+  --on-accent: ${r.accentText};
+  --surface: ${r.surface};
+  --on-surface: ${r.surfaceText};
+}
+body { background: var(--bg); color: var(--text); font-family: ${stack(b)}; line-height: 1.5; }
+h1, h2, h3 { font-family: ${stack(h)}; font-weight: ${headWeight(h)}; line-height: 1.15; }
+.button { background: var(--accent); color: var(--on-accent); }
+.card { background: var(--surface); color: var(--on-surface); }`;
+}
+// Design state in the share link: &d=slides.light.slides-0
+const designParam = () => `${design.format}.${design.theme}.${(design.font || '').replace(':', '-')}`;
+function readDesignParam() {
+  const [f, t, k] = (new URLSearchParams(location.search).get('d') || '').split('.');
+  if (FORMAT_FONT[f]) design.format = f;
+  if (THEMES.some(x => x[0] === t)) design.theme = t;
+  const key = (k || '').replace('-', ':'), [id, i] = key.split(':');
+  if (USES.some(u => u.id === id && u.pairs[i])) design.font = key;
+}
+// The Design tab shows the working palette as small dots
+function updateWorkDots() {
+  $('tabPal').innerHTML = workPalette().hexes.map(h => `<i style="background:${h}"></i>`).join('');
+}
+$('dFont').innerHTML = USES.map(u => `<optgroup label="${u.label}">${u.pairs.map(([h, b], i) => `<option value="${u.id}:${i}">${h === b ? h : `${h} + ${b}`}</option>`).join('')}</optgroup>`).join('');
+$('page-design').addEventListener('click', e => {
+  const t = e.target;
+  keyClick = e.detail === 0;
+  const f = t.closest('[data-format]');
+  if (f) { design.format = f.dataset.format; renderDesign(); syncUrl(); return refocus(`[data-format="${f.dataset.format}"]`); }
+  const th = t.closest('[data-theme]');
+  if (th) { design.theme = th.dataset.theme; renderDesign(); syncUrl(); return refocus(`[data-theme="${th.dataset.theme}"]`); }
+  const c = t.closest('[data-choice]');
+  if (c) { pickPalette(choices()[c.dataset.choice], false); return refocus(`[data-choice="${c.dataset.choice}"]`); }
+  if (t.closest('#dSave')) return toggleSave(workPalette());
+  if (t.closest('#dShare')) return copy(`${location.origin}${location.pathname}?c=${state.hex.slice(1)}&p=${paletteCode(workPalette())}&d=${designParam()}#design`, state.hex, 'Link to this design copied');
+  if (t.closest('#dCss')) return copy(themeCss(), state.hex, 'Copied theme CSS');
+  if (t.closest('#dExport')) return openModal(workPalette(), 'export');
+});
+$('dFont').onchange = () => { design.font = $('dFont').value; renderDesign(); syncUrl(); };
+// Rendering replaces the buttons, so give focus back to the one that was used
+let keyClick = false;
+const refocus = sel => { const el = keyClick && document.querySelector('#page-design ' + sel); if (el) el.focus({ preventScroll: true }); };
+$('dVision').onchange = () => { design.vision = $('dVision').value; renderDesign(); };
+
 const slugify = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'color';
 function slugs(names) {
   const seen = {};
@@ -782,11 +943,7 @@ function renderExport() {
   $('mCode').textContent = code;
   $$('[data-fmt]').forEach(b => b.classList.toggle('on', b.dataset.fmt === fmt));
 }
-$$('[data-mtab]').forEach(b => b.onclick = () => setTab(b.dataset.mtab));
 $$('[data-fmt]').forEach(b => b.onclick = () => { fmt = b.dataset.fmt; renderExport(); });
-$('mVision').onchange = $('mDark').onchange = renderPreview;
-$('mFont').onchange = () => { mFont = $('mFont').value; renderPreview(); };
-$$('[data-kind]').forEach(b => b.onclick = () => { mKind = b.dataset.kind; renderPreview(); });
 $('mCopy').onclick = () => copy($('mCode').textContent, current.hexes[0], 'Copied code');
 $('mClose').onclick = () => modal.close();
 $('mSave').onclick = () => toggleSave(current);
@@ -833,6 +990,7 @@ function toggleSave(p) {
   updateSavedCount();
   if (current && keyOf(current.hexes) === k) syncModalSave();
   if (state.page === 'saved') renderSaved();
+  if (state.page === 'design') renderDesign();
   toast(was ? 'Removed from saved' : 'Saved', p.hexes[0]);
 }
 function updateSavedCount() {
@@ -919,6 +1077,7 @@ document.addEventListener('click', e => {
     const c = act.closest('.combo');
     const p = { hexes: c.dataset.hexes.split(','), names: JSON.parse(c.dataset.names), title: c.dataset.title, why: c.dataset.why, num: Number(c.dataset.num) || 0 };
     if (act.dataset.act === 'save') return toggleSave(p);
+    if (act.dataset.act === 'design') return pickPalette(p);
     return act.dataset.act === 'copy' ? copy(p.hexes.join(', '), p.hexes[0]) : openModal(p, act.dataset.act);
   }
   const art = t.closest('[data-art]');
@@ -954,7 +1113,12 @@ const legacy = /^#[0-9a-f]{6}$/i.test(location.hash) ? location.hash.toLowerCase
 if (legacy) history.replaceState(null, '', location.pathname + '#find');
 const startHex = param && /^[0-9a-f]{6}$/i.test(param) ? '#' + param.toLowerCase() : legacy || state.hex;
 setColor(startHex);
-showPage();
-updateSavedCount();
 const shared = paletteFromUrl();
-if (shared) openModal(shared, 'preview');
+readDesignParam();
+if (shared) {
+  pickPalette(shared, false);
+  history.replaceState(null, '', location.pathname + location.search + '#design');
+}
+showPage();
+updateWorkDots();
+updateSavedCount();

@@ -2,7 +2,7 @@
 
 **Live site: https://tilakp.github.io/color-dictionary/**
 
-A free color and type tool for designers. Pick one color. Get palettes from Sanzo Wada's *A Dictionary of Color Combinations* (配色総鑑, 1933–34), color-wheel harmonies, tonal scales and free font pairings for the kind of thing you make. Preview them on a sample website or a slide deck, with contrast and color-blindness checks. Two visual guides explain the rules of color and type, and credit each source.
+A free color and type tool for designers. Pick one color, choose a palette from Sanzo Wada's *A Dictionary of Color Combinations* (配色総鑑, 1933–34) or a color-wheel harmony, and see it as slides, posters or a website with free fonts, contrast checks and color-blindness simulation. Two visual guides explain the rules of color and type, and credit each source.
 
 ![Screenshot of the site](docs/screenshot.png)
 
@@ -16,18 +16,20 @@ A free color and type tool for designers. Pick one color. Get palettes from Sanz
 
 **Guide:** a timeline and 11 short chapters with live demos that use your color: Munsell and Ostwald, Wada's ten patterns, Chevreul and Albers, Itten's seven contrasts, Moon & Spencer and Ou & Luo, color-wheel harmonies, PCCS and Kobayashi, the 60-30-10 rule, CIELAB and OKLCH, WCAG 2.2 contrast, and color vision deficiency.
 
-**Type:** choose what you are making (long reading, apps and UI, slides and talks, headlines, brand and marketing, easy to read, code and data, Japanese and more). Each choice shows 3 pairings of free Google Fonts as live samples in your color, with a link to each font and a "Copy CSS" button (`@import` plus `font-family` rules). You can type your own headline. *Slides and talks* shows a 4-slide deck (title, bullets, chart, quote) in your color's Wada palette, with contrast checks. Below it, a type guide with live demos: serif or sans, free alternatives to Helvetica, a modular scale (copy as CSS), line length, line height (WCAG text spacing), pairing fonts, type on color, type for slides and loading fonts (with the GDPR note on Google Fonts).
+**Design:** the palette you work with is always shown as dots on the Design tab. It follows your color (a suggested Wada palette with your color in it) until you pick one: use the Design tool on any palette card, or the "Try another palette" chips. A new color goes back to the suggestion. Design shows the palette as a 4-slide deck, 3 posters or a website, each in 3 options (Light, Dark, Color) with the number of contrast checks that pass. Change the fonts, simulate color vision deficiency, read the WCAG checks, copy the theme as CSS (colors by role plus fonts), export the palette, save it, or copy a link that opens the same design.
+
+**Type** (under Guide): choose what you are making (long reading, apps and UI, slides and talks, headlines, brand and marketing, easy to read, code and data, Japanese and more). Each choice shows 3 pairings of free Google Fonts as live samples in your palette, with a link to each font and a "Copy CSS" button (`@import` plus `font-family` rules). You can type your own headline. "Use in Design" opens the pairing in Design. Below it, a type guide with live demos: serif or sans, free alternatives to Helvetica, a modular scale (copy as CSS), line length, line height (WCAG text spacing), pairing fonts, type on color, type for slides and loading fonts (with the GDPR note on Google Fonts).
 
 **On every palette:**
 - Wada pattern label in plain words (Similar or Contrasting, with a Light, Dark, Pale, Deep or Mixed tone; Wada calls Mixed "Pan"). Wada did not label his palettes, so the site estimates it. The tooltip explains the label.
 - Readability of the best text pair (Readable, Large text or Low contrast), with the WCAG 2.2 level in the tooltip, and Wada's palette number (No. 160)
-- **Preview:** a sample website or a slide deck in the palette, in any of the font pairings, with WCAG checks and simulations of protanopia, deuteranopia, tritanopia and achromatopsia
+- **Design:** opens the palette in Design (slides, posters, website)
 - **Export:** CSS variables, Tailwind v4 `@theme`, W3C design tokens (JSON) or SVG, to copy or download
 - "Wada proportions" (unequal areas) and a poster view
 
 **Save and share:**
 - Tap the heart on any palette to save it. Saved palettes are in the ♥ tab and are kept in your browser (localStorage). No account.
-- The link icon in Preview or Export copies a link to one palette: `?p=w284` for a book palette, or `?p=c0504d-31625e-7390ac` for any other. The link opens that palette in Preview.
+- The link icon in Design or Export copies a link to one palette: `?p=w284` for a book palette, or `?p=c0504d-31625e-7390ac` for any other. The link opens that palette in Design. From Design, the link also keeps the format, option and fonts (`&d=poster.dark.edit-1`).
 - **SVG for Figma:** Export has an SVG format and a Download button. Paste the SVG into Figma: each color becomes a named group with a swatch, its name and its hex code.
 
 **Colors from an image:** finds the main colors of an image. The image stays in your browser.
@@ -59,7 +61,7 @@ python3 -m http.server
 - Wada's rules are summarized from his commentary "概説と其活用" (Overview and How to Use It).
 - The guide summarizes Goethe, Chevreul, Munsell, Ostwald, the CIE, Moon & Spencer, Itten, Albers, the Japan Color Research Institute (PCCS), Kobayashi, Ou & Luo, Machado, Oliveira & Fernandes (color-blindness model), Björn Ottosson (Oklab) and the W3C (WCAG 2.2). The full list with links is in the "Sources and credits" section of the Guide.
 - The type guide summarizes Robert Bringhurst, Matthew Butterick, Tim Brown, Arditi & Cho, the W3C (WCAG 2.2, CSS Fonts 4) and others. The full list is in "Sources and credits" on the Type page.
-- Fonts: [Google Fonts](https://fonts.google.com), under open licenses (mostly the SIL Open Font License). The site loads them from Google's servers.
+- Fonts: from [Google Fonts](https://fonts.google.com), under the SIL Open Font License. The site hosts its own copies in [fonts/](fonts/README.md), so it makes no requests to Google.
 
 Screen colors are approximations of the printed book.
 

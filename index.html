@@ -4,10 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Color &amp; Type · Palettes, fonts and design rules for designers</title>
-<meta name="description" content="Pick one color. Get palettes from Sanzo Wada's 1933 dictionary, color-wheel harmonies, free font pairings for each kind of project, and previews on a website and on slides, with contrast and color-blindness checks. Visual guides to color and type, with credit to every source.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=DM+Sans:wght@400;500;600&family=DM+Mono&display=swap" rel="stylesheet">
+<meta name="description" content="Pick one color, choose a palette from Sanzo Wada's 1933 dictionary or a color-wheel harmony, and see it as slides, posters or a website with free fonts, contrast and color-blindness checks. Visual guides to color and type, with credit to every source.">
+<link rel="stylesheet" href="fonts/site.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -21,7 +19,7 @@
     <a href="#find" data-tab="find">Find</a>
     <a href="#browse" data-tab="browse">Browse</a>
     <a href="#generate" data-tab="generate">Generate</a>
-    <a href="#type" data-tab="type">Type</a>
+    <a href="#design" data-tab="design" title="Your palette as slides, posters or a website"><span class="tab-pal" id="tabPal" aria-hidden="true"></span>Design</a>
     <a href="#guide" data-tab="guide">Guide</a>
     <a href="#saved" data-tab="saved" id="savedTab" title="Saved palettes" aria-label="Saved palettes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></svg><span id="savedCount"></span></a>
   </div>
@@ -31,7 +29,7 @@
   <div class="hero-text">
     <p class="kicker">Color and type for designers</p>
     <h1>Start with one color.<br><em>Leave with a palette.</em></h1>
-    <p class="lede">Palettes from Sanzo Wada's <i>A Dictionary of Color Combinations</i>, color-wheel harmonies, fonts that fit, and visual guides to color and type.</p>
+    <p class="lede">Palettes from Sanzo Wada's <i>A Dictionary of Color Combinations</i>, color-wheel harmonies, then design slides, posters or a website with them.</p>
     <details class="about">
       <summary>About the book</summary>
       <div class="about-card">
@@ -68,7 +66,7 @@
     <ol>
     <li><i class="i-pick"></i><b>Pick a color</b><span>Tap the circle, type a hex code or use an image</span></li>
     <li><i class="i-pal"></i><b>Get palettes and fonts</b><span>From Wada's book, new harmonies, and free fonts for your project</span></li>
-    <li><i class="i-take"></i><b>Take them with you</b><span>Save the ones you like, preview them on a website or slides, export to code or Figma</span></li>
+    <li><i class="i-take"></i><b>Design with them</b><span>Design slides, posters or a website, then export to code or Figma</span></li>
     </ol>
     <button id="introClose" aria-label="Hide these steps" title="Hide these steps">✕</button>
   </div>
@@ -176,12 +174,55 @@
   </section>
 </div>
 
+<!-- ============ DESIGN ============ -->
+<div data-page="design" id="page-design" hidden>
+  <section class="design-head">
+    <div class="work">
+      <div>
+        <p class="kicker" id="dKicker"></p>
+        <h2 class="title" id="dTitle"></h2>
+        <p class="note" id="dWhy"></p>
+      </div>
+      <div class="mtools">
+        <button id="dSave" aria-label="Save this palette" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></svg></button>
+        <button id="dShare" title="Copy a link to this design" aria-label="Copy a link to this design"><svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg></button>
+      </div>
+    </div>
+    <div class="dswatches" id="dSwatches"></div>
+    <div class="dchoices">
+      <span class="label">Try another palette</span>
+      <div class="chips" id="dChoices"></div>
+      <a class="more-link" href="#browse">All 348 in Browse →</a>
+    </div>
+  </section>
+  <section>
+    <div class="controls design-controls">
+      <div class="seg" role="group" aria-label="Format"><button data-format="slides">Slides</button><button data-format="poster">Poster</button><button data-format="site">Website</button></div>
+      <select id="dFont" aria-label="Fonts"></select>
+      <select id="dVision" aria-label="Vision type">
+        <option value="normal">Typical color vision</option>
+        <option value="protanopia">Protanopia (no red cones)</option>
+        <option value="deuteranopia">Deuteranopia (no green cones)</option>
+        <option value="tritanopia">Tritanopia (no blue cones)</option>
+        <option value="achromatopsia">Achromatopsia (no color)</option>
+      </select>
+      <span class="grow"></span>
+      <button class="btn ghost" id="dCss" title="Colors by role and fonts, as CSS">Copy theme CSS</button>
+      <button class="btn ghost" id="dExport" title="CSS, Tailwind, design tokens or SVG for Figma">Export palette</button>
+    </div>
+    <div class="options" id="dOptions"></div>
+    <div class="canvas" id="dCanvas"></div>
+    <div class="deck-checks" id="dChecks"></div>
+  </section>
+</div>
+
 <!-- ============ TYPE ============ -->
 <div data-page="type" id="page-type" hidden>
+  <div class="seg guide-switch" role="group" aria-label="Guide"><a href="#guide">Color</a><a href="#type" class="on" aria-current="page">Type</a></div>
   <section>
     <div class="combo-head">
       <div>
-        <p class="kicker">Free fonts from Google Fonts</p>
+        <p class="kicker">Free fonts for each kind of project</p>
         <h2 class="title">What are you making?</h2>
       </div>
       <div class="controls">
@@ -293,7 +334,7 @@
       <p class="kicker">Presentation practice</p>
       <h2 class="title">Type for slides</h2>
       <p class="idea">Titles 36pt or more. Text 24pt or more. Six lines at most.</p>
-      <p class="tip"><b>Try it</b> Choose <i>Slides and talks</i> at the top of this page to see a deck in your colors.</p>
+      <p class="tip"><b>Try it</b> Open <a href="#design">Design</a> and choose <i>Slides</i> to see a deck in your palette.</p>
       <details><summary>Read more</summary>
         <p>People read slides from far away, and projectors make colors paler and contrast lower. So aim for 4.5:1 even for big text, and avoid thin weights. Install the fonts on the computer that shows the deck, or embed them: in PowerPoint, turn on "Embed fonts" in the save options. Google Slides has Google Fonts built in (Fonts, then More fonts).</p>
       </details>
@@ -308,7 +349,7 @@
       <p class="idea">Load two families and only the weights you use.</p>
       <p class="tip"><b>Try it</b> Add <code>display=swap</code>, so text shows at once in a fallback font.</p>
       <details><summary>Read more</summary>
-        <p>A variable font holds every weight in one file. Static fonts need one file for each weight. Google Fonts sends the files from Google's servers. In 2022, a court in Munich, Germany, ruled that this sent a visitor's IP address to Google without consent, which broke the GDPR. If you have visitors in the EU, download the fonts and host them on your own server. Google Fonts uses open licenses (mostly the SIL Open Font License), so you can do this.</p>
+        <p>A variable font holds every weight in one file. Static fonts need one file for each weight. Google Fonts sends the files from Google's servers. In 2022, a court in Munich, Germany, ruled that this sent a visitor's IP address to Google without consent, which broke the GDPR. If you have visitors in the EU, download the fonts and host them on your own server. Google Fonts uses open licenses (mostly the SIL Open Font License), so you can do this. This site hosts all its fonts itself.</p>
       </details>
     </div>
     <div class="demo" id="demoWeight"></div>
@@ -335,8 +376,9 @@
 
 <!-- ============ GUIDE ============ -->
 <div data-page="guide" hidden>
+  <div class="seg guide-switch" role="group" aria-label="Guide"><a href="#guide" class="on" aria-current="page">Color</a><a href="#type">Type</a></div>
   <section class="guide-intro">
-    <p class="kicker">A visual guide to color · <a href="#type" data-goto="ty-serif">guide to type</a></p>
+    <p class="kicker">A visual guide</p>
     <h2 class="title big">Two hundred years of color rules, <em>tried on your color.</em></h2>
     <ol class="timeline" id="timeline"></ol>
   </section>
@@ -478,7 +520,7 @@
       <p class="kicker">Machado, Oliveira &amp; Fernandes 2009</p>
       <h2 class="title">Not everyone sees the same colors</h2>
       <p class="idea">About 1 in 12 men see red and green differently.</p>
-      <p class="tip"><b>Try it</b> Make important colors differ in lightness too. Use <i>Preview</i> on any palette.</p>
+      <p class="tip"><b>Try it</b> Make important colors differ in lightness too. Test any palette in <a href="#design">Design</a>.</p>
       <details><summary>Read more</summary>
         <p>About 1 in 12 men and 1 in 200 women of Northern European descent have some red-green color vision deficiency. This site simulates the main types with the model of Machado, Oliveira and Fernandes. Lightness differences survive every type.</p>
       </details>
@@ -514,7 +556,7 @@
 </main>
 
 <footer>
-  <p>Palettes by Sanzo Wada (1933). Data by <a href="https://github.com/mattdesl/dictionary-of-colour-combinations">Matt DesLauriers</a> (MIT). Rules from the people in the <a href="#guide" data-goto="sources">color</a> and <a href="#type" data-goto="typeSources">type</a> sources. Fonts from <a href="https://fonts.google.com">Google Fonts</a> (open licenses). <a href="https://github.com/tilakp/color-dictionary">Code on GitHub</a>.</p>
+  <p>Palettes by Sanzo Wada (1933). Data by <a href="https://github.com/mattdesl/dictionary-of-colour-combinations">Matt DesLauriers</a> (MIT). Rules from the people in the <a href="#guide" data-goto="sources">color</a> and <a href="#type" data-goto="typeSources">type</a> sources. Fonts from <a href="https://fonts.google.com">Google Fonts</a>, hosted on this site (<a href="https://github.com/tilakp/color-dictionary/tree/main/fonts">open licenses</a>). <a href="https://github.com/tilakp/color-dictionary">Code on GitHub</a>.</p>
 </footer>
 
 <dialog id="modal" aria-labelledby="mTitle">
@@ -524,33 +566,13 @@
       <h3 id="mTitle"></h3>
       <p class="note" id="mWhy"></p>
     </div>
-    <div class="seg" role="group" aria-label="Section">
-      <button data-mtab="preview" class="on">Preview</button>
-      <button data-mtab="export">Export</button>
-    </div>
     <div class="mtools">
       <button id="mSave" aria-label="Save this palette" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></svg></button>
       <button id="mShare" title="Copy a link to this palette" aria-label="Copy a link to this palette"><svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg></button>
       <button class="close" id="mClose" aria-label="Close">✕</button>
     </div>
   </div>
-  <div id="mPreview">
-    <div class="controls">
-      <select id="mVision" aria-label="Vision type">
-        <option value="normal">Typical color vision</option>
-        <option value="protanopia">Protanopia (no red cones)</option>
-        <option value="deuteranopia">Deuteranopia (no green cones)</option>
-        <option value="tritanopia">Tritanopia (no blue cones)</option>
-        <option value="achromatopsia">Achromatopsia (no color)</option>
-      </select>
-      <label class="switch"><input type="checkbox" id="mDark"><span></span>Dark background</label>
-      <div class="seg" role="group" aria-label="Preview as"><button data-kind="site" class="on" aria-pressed="true">Website</button><button data-kind="slides" aria-pressed="false">Slides</button></div>
-      <select id="mFont" aria-label="Fonts"></select>
-    </div>
-    <div id="mSite"></div>
-    <div id="mChecks"></div>
-  </div>
-  <div id="mExport" hidden>
+  <div id="mExport">
     <div class="seg" role="group" aria-label="Format">
       <button data-fmt="css" class="on" title="CSS custom properties">CSS</button>
       <button data-fmt="tailwind" title="Tailwind CSS v4 @theme">Tailwind</button>
