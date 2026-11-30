@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wada · Color combinations from 1933</title>
+<meta name="description" content="Pick one color. Get palettes from Sanzo Wada's A Dictionary of Color Combinations (1933).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=DM+Sans:wght@400;500;600&family=DM+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="spine" id="spine" aria-label="All 159 colors in the dictionary"></nav>
+
+<header class="hero">
+  <div class="hero-text">
+    <p class="kicker">配色総鑑 · Sanzo Wada · 1933</p>
+    <h1>Start with one color.<br><em>Leave with a palette.</em></h1>
+    <p class="lede">Ninety years ago, the painter Sanzo Wada made 348 color combinations from 159 colors. Give us one color and we find its place in his dictionary.</p>
+  </div>
+  <div class="hero-pick">
+    <label class="orb" title="Choose a color">
+      <input type="color" id="picker" value="#c0504d" aria-label="Color picker">
+      <span class="orb-hint">tap to pick</span>
+    </label>
+    <div class="hex-row">
+      <input type="text" id="hex" value="#c0504d" spellcheck="false" aria-label="Hex color">
+      <button class="btn" id="random" title="Pick a random Wada color">🎲 Surprise me</button>
+    </div>
+    <button class="link-btn" id="share">Copy link to this color</button>
+  </div>
+</header>
+
+<main>
+  <section>
+    <h2 class="label">Closest colors in the dictionary</h2>
+    <div class="matches" id="matches"></div>
+  </section>
+
+  <section>
+    <div class="combo-head">
+      <h2 class="title" id="comboTitle">Combinations</h2>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="View">
+          <button data-view="swatch" class="on">Swatches</button>
+          <button data-view="poster">Posters</button>
+        </div>
+        <label class="switch"><input type="checkbox" id="useMine" checked><span></span>Use my exact color</label>
+        <label class="switch"><input type="checkbox" id="ratio"><span></span>Wada proportions</label>
+        <select id="filter" aria-label="Filter by pattern"><option value="">All patterns</option></select>
+      </div>
+    </div>
+    <div class="combos" id="combos"></div>
+  </section>
+
+  <section class="rules" id="rules">
+    <p class="kicker">From Wada's own notes, 1933</p>
+    <h2 class="title">How Wada thought about color</h2>
+    <p class="lede small">He described every color by three properties: <b>hue</b>, <b>chroma</b> (how strong the color is) and <b>lightness</b>. From these he made two families with five tones each. He called them "a standard and a pillar, but not something you must obey".</p>
+
+    <div class="families">
+      <div class="family">
+        <h3>同色調 <span>Similar</span></h3>
+        <p>Harmony by gradual change, like a modulation in music. "Similar" does not mean the same color. It means colors of one family, such as a sky blue coat over an ultramarine kimono with a green sash.</p>
+      </div>
+      <div class="family">
+        <h3>異色調 <span>Contrasting</span></h3>
+        <p>Harmony between colors of completely different quality. Wada calls it "truly difficult", but also more interesting.</p>
+      </div>
+    </div>
+
+    <div class="tones" id="toneCards"></div>
+
+    <div class="advice">
+      <div><b>01</b><h4>Never use equal areas</h4><p>The book shows equal swatches only for convenience. In a kimono, the collar is a tiny accent, the kimono takes most of the area and the sash comes next. Turn on <i>Wada proportions</i> to see this.</p></div>
+      <div><b>02</b><h4>Big areas look weaker</h4><p>A color on a large area looks lighter and weaker than the same color in a small swatch.</p></div>
+      <div><b>03</b><h4>Warm and cool</h4><p>Reds, oranges and yellows are warm. Blues and greens are cool. Each hue also has warmer and cooler versions.</p></div>
+      <div><b>04</b><h4>Start easy</h4><p>For clothes, rooms and furniture, a <i>Similar · Pan</i> palette is the safest choice.</p></div>
+    </div>
+
+    <p class="note">Wada did not label each palette. This site estimates the pattern: "Similar" if the colored swatches are within 60° of each other on the color wheel, "Contrasting" if not. Each color gets a tone from its lightness and chroma. If all tones are the same, the palette gets that tone. If not, it is "Pan".</p>
+  </section>
+</main>
+
+<footer>
+  <p>Colors and combinations from Sanzo Wada, <i>配色総鑑</i> (1933–34), reprinted by Seigensha as <i>A Dictionary of Color Combinations</i>. Color data from <a href="https://github.com/mattdesl/dictionary-of-colour-combinations">mattdesl/dictionary-of-colour-combinations</a>. Screen colors are approximations of the printed book.</p>
+</footer>
+
+<div id="toast" role="status"></div>
+
+<script src="colors.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
