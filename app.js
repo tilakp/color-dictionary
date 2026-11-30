@@ -42,6 +42,7 @@ for (const n in COMBOS) {
 }
 const NUMS = Object.keys(COMBOS).map(Number).sort((a, b) => a - b);
 const WEIGHTS = { 2: [7, 3], 3: [6, 3, 1], 4: [5, 3, 1.5, 0.5] }; // main, second, accent
+const nearDist = n => { const lab = toLab(state.hex); return Math.min(...COMBOS[n].map(c => dist(lab, c.lab))); };
 const nearest = hex => { const lab = toLab(hex); return COLORS.reduce((b, c) => dist(lab, c.lab) < dist(lab, b.lab) ? c : b); };
 
 // ---------- State ----------
@@ -90,7 +91,7 @@ function showPage() {
   renderPage();
 }
 function renderPage(fromColor) {
-  if (fromColor && (state.page === 'browse' || state.page === 'saved')) return;
+  if (fromColor && (state.page === 'saved' || (state.page === 'browse' && $('bSort').value !== 'near'))) return;
   ({ find: renderFind, browse: renderBrowse, generate: renderGenerate, guide: renderGuide, saved: renderSaved })[state.page]();
 }
 // popstate fires for hash changes and for Back/Forward between ?c= values
@@ -136,7 +137,7 @@ const ICONS = {
 function card(p) {
   const w = state.ratio ? WEIGHTS[p.hexes.length] : p.hexes.map(() => 1);
   const art = state.art === 'poster' ? poster(p.hexes) : `<div class="bands">${p.hexes.map((h, i) => `
-    <button class="band${i === p.mine ? ' mine' : ''}" data-hex="${h}" aria-label="Copy ${esc(p.names[i])} ${h}"
+    <button class="band${i === p.mine ? ' mine' : ''}${i === p.near ? ' near' : ''}" data-hex="${h}" aria-label="Copy ${esc(p.names[i])} ${h}${i === p.near ? ', closest to your color' : ''}"
       style="--w:${w[i]};background:${h};color:${textOn(h)}"><span><b>${esc(i === p.mine ? 'Your color' : p.names[i])}</b>${h}</span></button>`).join('')}</div>`;
   const on = isSaved(p.hexes);
   const tools = [['save', on ? 'Remove from saved' : 'Save this palette'], ['copy', 'Copy all hex codes'], ['preview', 'Preview in a sample UI, with contrast and color-blindness checks'], ['export', 'Export as CSS, Tailwind or design tokens']]
@@ -146,10 +147,12 @@ function card(p) {
     <div class="meta"><span class="pattern" title="${esc(p.why || '')}">${esc(p.title)}</span>${contrastPill(p.hexes, p.names)}${p.num ? `<span class="num">${p.num}</span>` : ''}</div>
   </article>`;
 }
-function wadaCard(n, k, useMine) {
+function wadaCard(n, k, useMine, markNear) {
   const cs = COMBOS[n], info = INFO[n], sel = state.selected;
   const mine = useMine ? cs.indexOf(sel) : -1;
-  return card({
+  const lab = toLab(state.hex);
+  const near = markNear ? cs.reduce((b, c, i) => dist(lab, c.lab) < dist(lab, cs[b].lab) ? i : b, 0) : -1;
+  return card({ near,
     hexes: cs.map((c, i) => i === mine ? state.hex : c.hex), names: cs.map(c => c.name), mine,
     title: info.pattern, num: n, why: `${info.why} · tones: ${info.tones.join(', ')}`, tones: info.tones, k,
   });
@@ -179,24 +182,57 @@ function renderFind() {
       <span class="chip" style="background:${c.hex}"></span>
       <span><b>${c.name}</b><small>${c.hex} · ${d < 2 ? 'exact' : 'Δ ' + d.toFixed(1)}</small></span>
     </button>`).join('');
-  const useMine = $('useMine').checked, filter = $('filter').value, readable = $('readable').checked, sel = state.selected;
-  const list = sel.combos.filter(n => {
-    if (filter && INFO[n].pattern !== filter) return false;
+  const useMine = $('useMine').checked, readable = $('readable').checked, sel = state.selected;
+  const base = sel.combos.filter(n => {
     if (!readable) return true;
     const hexes = COMBOS[n].map(c => useMine && c === sel ? state.hex : c.hex);
     return bestPair(hexes).r >= 4.5;
   });
+  const filter = patternOptions(base);
+  const list = base.filter(n => !filter || INFO[n].pattern === filter);
   $('comboTitle').innerHTML = `${list.length} palette${list.length === 1 ? '' : 's'} with <em>${sel.name}</em>`;
   setList($('combos'), [sel.name, filter, readable, useMine, state.art, state.ratio].join('|'), list.map((n, k) => wadaCard(n, k, useMine)).join('')
     || `<p class="empty">No palettes with ${sel.name} match these filters. Try "All patterns" or turn off "Readable".</p>`);
+  renderFindMore(list, filter, readable);
+}
+// Fewer than 6 palettes: add palettes of the next nearest Wada colors, then three new harmonies
+const FILL_TO = 9;
+function renderFindMore(list, filter, readable) {
+  const sel = state.selected, shown = new Set(list), groups = [];
+  let room = list.length < 6 ? FILL_TO - list.length : 0;
+  for (const { c } of state.near) {
+    if (room <= 0) break;
+    if (c === sel) continue;
+    const ns = c.combos.filter(n => !shown.has(n) && (!filter || INFO[n].pattern === filter) && (!readable || INFO[n].best >= 4.5)).slice(0, room);
+    if (!ns.length) continue;
+    ns.forEach(n => shown.add(n));
+    room -= ns.length;
+    groups.push({ c, ns });
+  }
+  const showHarmonies = list.length < 6;
+  const key = [sel.name, filter, readable, state.art, state.ratio, groups.map(g => g.c.name).join()].join('|');
+  setList($('findMore'), key, groups.map(({ c, ns }) => `<div class="more-group">
+      <h3 class="group-label"><i style="background:${c.hex}"></i>${c.name}</h3>
+      <div class="combos">${ns.map((n, k) => wadaCard(n, k, false, true)).join('')}</div></div>`).join('')
+    + (showHarmonies ? `<div class="more-group">
+      <h3 class="group-label"><i class="wheel-dot"></i><a href="#generate">New harmonies</a></h3>
+      <div class="combos">${harmonyList().filter(p => ['Complementary', 'Analogous', 'Triadic'].includes(p.title)).map((p, k) => card({ ...p, k })).join('')}</div></div>` : ''));
 }
 $('matches').onclick = e => {
   const b = e.target.closest('.match'); if (!b) return;
   state.selected = state.near[b.dataset.i].c; renderSpine(); renderFind();
 };
-const counts = {};
-Object.values(INFO).forEach(i => counts[i.pattern] = (counts[i.pattern] || 0) + 1);
-Object.keys(counts).sort().forEach(p => $('filter').insertAdjacentHTML('beforeend', `<option value="${p}">${p} (${counts[p]})</option>`));
+// The pattern menu lists only the patterns of this color's palettes, with their count.
+// It returns the selected pattern, or '' when that pattern is not in the list any more.
+function patternOptions(base) {
+  const counts = {};
+  base.forEach(n => counts[INFO[n].pattern] = (counts[INFO[n].pattern] || 0) + 1);
+  const cur = counts[$('filter').value] ? $('filter').value : '';
+  const label = n => `${n} palette${n === 1 ? '' : 's'}`;
+  $('filter').innerHTML = `<option value="">All patterns (${label(base.length)})</option>`
+    + Object.keys(counts).sort().map(p => `<option value="${p}"${p === cur ? ' selected' : ''}>${p} (${label(counts[p])})</option>`).join('');
+  return cur;
+}
 ['useMine', 'filter', 'readable'].forEach(id => $(id).onchange = renderFind);
 
 // ---------- Browse ----------
@@ -208,16 +244,17 @@ function browseList() {
     return (!q || cs.some(c => c.name.toLowerCase().includes(q))) && (!size || cs.length == size) && (!fam || i.family === fam)
       && (!tn || i.tone === tn) && (!tp || i.temperature === tp) && (!readable || i.best >= 4.5);
   });
-  const by = { contrast: n => -INFO[n].best, light: n => -INFO[n].light, dark: n => INFO[n].light }[sort];
+  const by = { near: nearDist, contrast: n => -INFO[n].best, light: n => -INFO[n].light, dark: n => INFO[n].light }[sort];
   if (by) list.sort((a, b) => by(a) - by(b));
   return list;
 }
 function renderBrowse() {
   const list = browseList();
   $('browseTitle').textContent = list.length === 348 ? 'All 348 palettes' : `${list.length} of 348 palettes`;
-  $('browseGrid').classList.remove('no-enter');
-  $('browseGrid').innerHTML = list.slice(0, state.browseLimit).map((n, k) => wadaCard(n, k % 12, false)).join('')
-    || `<p class="empty">No palettes match these filters.</p>`;
+  const near = $('bSort').value === 'near';
+  const key = ['bSearch', 'bSize', 'bFamily', 'bTone', 'bTemp', 'bSort'].map(id => $(id).value).concat($('bReadable').checked, state.art, state.ratio).join('|');
+  setList($('browseGrid'), key, list.slice(0, state.browseLimit).map((n, k) => wadaCard(n, k % 12, false, near)).join('')
+    || `<p class="empty">No palettes match these filters.</p>`);
   $('bMore').hidden = list.length <= state.browseLimit;
 }
 ['bSize', 'bFamily', 'bTone', 'bTemp', 'bSort', 'bReadable'].forEach(id => $(id).onchange = () => { state.browseLimit = 36; renderBrowse(); });
@@ -226,7 +263,7 @@ $('bSearch').oninput = () => { state.browseLimit = 36; renderBrowse(); };
 $('bMore').onclick = () => {
   const list = browseList(), from = state.browseLimit;
   state.browseLimit += 36;
-  $('browseGrid').insertAdjacentHTML('beforeend', list.slice(from, state.browseLimit).map((n, k) => wadaCard(n, k % 12, false)).join(''));
+  $('browseGrid').insertAdjacentHTML('beforeend', list.slice(from, state.browseLimit).map((n, k) => wadaCard(n, k % 12, false, $('bSort').value === 'near')).join(''));
   $('bMore').hidden = list.length <= state.browseLimit;
 };
 
@@ -238,7 +275,7 @@ const HARMONIES = [
   ['Triadic', [0, 120, 240], 'Three equal steps around the wheel. Lively.'],
   ['Square', [0, 90, 180, 270], 'Four equal steps. Let one color lead.'],
 ];
-function renderGenerate() {
+function harmonyList() {
   const base = toOklch(state.hex), snap = $('snap').checked, readable = $('gReadable').checked;
   const make = (title, desc, hexes, labels, mine) => {
     let names = labels;
@@ -271,7 +308,10 @@ function renderGenerate() {
   const mi = Ls.reduce((b, L, i) => Math.abs(L - base.L) < Math.abs(Ls[b] - base.L) ? i : b, 0);
   mono[mi] = state.hex;
   list.push(make('Monochromatic', 'One hue in four lightness steps.', mono, Ls.map((L, i) => i === mi ? 'Your color' : `Lightness ${Math.round(L * 100)}%`), mi));
-  setList($('harmonies'), [snap, readable, state.art, state.ratio].join('|'), list.map((p, k) => card({ ...p, k })).join(''));
+  return list;
+}
+function renderGenerate() {
+  setList($('harmonies'), [$('snap').checked, $('gReadable').checked, state.art, state.ratio].join('|'), harmonyList().map((p, k) => card({ ...p, k })).join(''));
 
   // Tonal scale
   $('scale').innerHTML = tonalScale(state.hex).map(s => `<button class="step${s.closest ? ' you' : ''}" data-hex="${s.hex}" style="background:${s.hex};color:${textOn(s.hex)}">

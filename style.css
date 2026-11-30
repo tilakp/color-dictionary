@@ -160,6 +160,15 @@ select { font: inherit; font-size: 14px; padding: 7px 12px; border-radius: 999px
 .band span b { display: block; font: 600 12px var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .combo:hover .band span, .band:focus-visible span { opacity: 1; transform: none; }
 .band:hover { flex: calc(var(--w) * 2.2); }
+.band { position: relative; }
+.band.near::before { content: ""; position: absolute; top: 12px; left: 10px; width: 9px; height: 9px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 25%, transparent); }
+.more-group { margin-top: 40px; }
+.group-label { display: flex; align-items: center; gap: 10px; font: 500 15px var(--sans); margin: 0 0 16px; }
+.group-label i { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .1); }
+.group-label .wheel-dot { background: conic-gradient(#e0504d, #e8b04c, #7cb342, #26a69a, #3f7fd0, #8e5bc8, #e0504d); }
+.group-label a { text-decoration: none; }
+.group-label a::after { content: " →"; transition: margin .2s var(--spring); }
+.group-label a:hover::after { margin-left: 4px; }
 .band.mine { background-image: repeating-linear-gradient(135deg, transparent 0 10px, color-mix(in srgb, currentColor 16%, transparent) 10px 12px); }
 .tools { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; opacity: 0; transform: translateY(-4px); transition: .25s var(--ease); }
 .combo:hover .tools, .combo:focus-within .tools { opacity: 1; transform: none; }

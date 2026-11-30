@@ -8,9 +8,9 @@ Pick one color. Get palettes from Sanzo Wada's *A Dictionary of Color Combinatio
 
 ## What it does
 
-**Find in Wada:** finds the 5 dictionary colors nearest to your color (CIELAB distance) and shows every palette from the book that uses them. Your exact color can replace the book color.
+**Find in Wada:** finds the 5 dictionary colors nearest to your color (CIELAB distance) and shows every palette from the book that uses them. Your exact color can replace the book color. When a color has fewer than 6 palettes, Find adds palettes of the next nearest colors and 3 new harmonies. The pattern menu lists only the patterns of the selected color, with their counts.
 
-**Browse all 348:** every palette in the book, with filters for size, Wada pattern, tone, warm or cool, and readable text, plus search by color name.
+**Browse all 348:** every palette in the book, sorted by how close it is to your color (or in book order, by contrast or by lightness). A dot marks the band nearest to your color. Filters for size, Wada pattern, tone, warm or cool, and readable text, plus search by color name.
 
 **Generate:** complementary, analogous, split complementary, triadic, square and monochromatic palettes, calculated in OKLCH. The other colors also change in lightness, so most palettes have a readable text pair and the hues stay visible. "Snap to Wada's colors" uses only colors from the book. A 10-step tonal scale (50 to 900) can be copied as CSS variables.
 
