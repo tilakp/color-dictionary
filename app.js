@@ -88,12 +88,16 @@ function setList(el, key, html) {
 
 // ---------- Pages ----------
 const PAGES = ['find', 'browse', 'generate', 'design', 'type', 'guide', 'saved'];
+// Top tabs follow the steps: Palettes (3 views), Design, Guide (color and type), Saved
+const TAB_OF = { find: 'palettes', browse: 'palettes', generate: 'palettes', design: 'design', guide: 'guide', type: 'guide', saved: 'saved' };
 function showPage() {
   const h = location.hash.slice(1);
   state.page = PAGES.includes(h) ? h : 'find';
   document.body.className = 'p-' + state.page;
   $$('[data-page]').forEach(el => el.hidden = el.dataset.page !== state.page);
-  $$('[data-tab]').forEach(el => { const on = el.dataset.tab === state.page || (el.dataset.tab === 'guide' && state.page === 'type'); el.classList.toggle('on', on); el.toggleAttribute('aria-current', on); if (on) el.setAttribute('aria-current', 'page'); });
+  // The Palettes tab goes back to the palettes view used last
+  if (TAB_OF[state.page] === 'palettes') document.querySelector('[data-tab=palettes]').setAttribute('href', '#' + state.page);
+  $$('[data-tab]').forEach(el => { const on = el.dataset.tab === TAB_OF[state.page]; el.classList.toggle('on', on); el.toggleAttribute('aria-current', on); if (on) el.setAttribute('aria-current', 'page'); });
   renderPage();
 }
 function renderPage(fromColor) {

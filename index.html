@@ -6,7 +6,7 @@
 <title>Color &amp; Type · Palettes, fonts and design rules for designers</title>
 <meta name="description" content="Pick one color, choose a palette from Sanzo Wada's 1933 dictionary or a color-wheel harmony, and see it as slides, posters or a website with free fonts, contrast and color-blindness checks. Visual guides to color and type, with credit to every source.">
 <link rel="stylesheet" href="fonts/site.css?v=e9cfae08">
-<link rel="stylesheet" href="style.css?v=8bb63f24">
+<link rel="stylesheet" href="style.css?v=23f3170e">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -16,9 +16,7 @@
 <div class="topbar">
   <a class="brand" href="#find"><i></i>Color &amp; Type</a>
   <div class="tabs">
-    <a href="#find" data-tab="find">Find</a>
-    <a href="#browse" data-tab="browse">Browse</a>
-    <a href="#generate" data-tab="generate">Generate</a>
+    <a href="#find" data-tab="palettes" title="Palettes for your color, all 348 from the book, or new harmonies">Palettes</a>
     <a href="#design" data-tab="design" title="Your palette as slides, posters or a website"><span class="tab-pal" id="tabPal" aria-hidden="true"></span>Design</a>
     <a href="#guide" data-tab="guide">Guide</a>
     <a href="#saved" data-tab="saved" id="savedTab" title="Saved palettes" aria-label="Saved palettes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></svg><span id="savedCount"></span></a>
@@ -70,6 +68,7 @@
     </ol>
     <button id="introClose" aria-label="Hide these steps" title="Hide these steps">✕</button>
   </div>
+  <nav class="seg palette-switch" aria-label="Palettes"><a href="#find" class="on" aria-current="page">For your color</a><a href="#browse">All 348</a><a href="#generate">New harmonies</a></nav>
   <section>
     <h2 class="label">Closest colors in Wada's book</h2>
     <div class="matches" id="matches"></div>
@@ -95,6 +94,7 @@
 
 <!-- ============ BROWSE ============ -->
 <div data-page="browse" hidden>
+  <nav class="seg palette-switch" aria-label="Palettes"><a href="#find">For your color</a><a href="#browse" class="on" aria-current="page">All 348</a><a href="#generate">New harmonies</a></nav>
   <section>
     <div class="combo-head">
       <div>
@@ -125,6 +125,7 @@
 
 <!-- ============ GENERATE ============ -->
 <div data-page="generate" hidden>
+  <nav class="seg palette-switch" aria-label="Palettes"><a href="#find">For your color</a><a href="#browse">All 348</a><a href="#generate" class="on" aria-current="page">New harmonies</a></nav>
   <section>
     <div class="combo-head">
       <div>
@@ -192,7 +193,7 @@
     <div class="dchoices">
       <span class="label">Try another palette</span>
       <div class="chips" id="dChoices"></div>
-      <a class="more-link" href="#browse">All 348 in Browse →</a>
+      <a class="more-link" href="#browse">All 348 palettes →</a>
     </div>
   </section>
   <section>
@@ -455,7 +456,7 @@
       <p class="kicker">The color wheel · taught by Itten</p>
       <h2 class="title">Color-wheel harmonies</h2>
       <p class="idea">Fixed angles on the wheel give hues that belong together.</p>
-      <p class="tip"><b>Try it</b> Angles give hues only. You still choose lightness, strength and area. <a href="#generate">Open Generate</a></p>
+      <p class="tip"><b>Try it</b> Angles give hues only. You still choose lightness, strength and area. <a href="#generate">Try new harmonies</a></p>
       <details><summary>Read more</summary>
         <p>Complementary (180°) has high energy. Analogous (±30°) is calm, like Wada's Similar family. Split complementary (150° and 210°) is softer than complementary. Triadic (120°) is lively. Square (90°) has four hues, so let one lead. Itten's 12-part wheel made these common in art schools. Nobody owns them. This wheel uses OKLCH hues.</p>
       </details>
@@ -589,6 +590,6 @@
 
 <script src="colors.js?v=eee94be9"></script>
 <script src="color.js?v=06453581"></script>
-<script src="app.js?v=6ab81084"></script>
+<script src="app.js?v=618a8ba4"></script>
 </body>
 </html>

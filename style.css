@@ -461,6 +461,8 @@ footer { max-width: 1160px; margin: 0 auto; padding: 28px 28px 60px; border-top:
 .tab-pal i { width: 9px; height: 9px; border-radius: 50%; margin-left: -3px; box-shadow: 0 0 0 1.5px var(--paper); transition: background .4s; }
 .tab-pal i:first-child { margin-left: 0; }
 .guide-switch { margin: 28px 0 0; }
+.palette-switch { margin: 8px 0 0; }
+[data-page=browse] > .palette-switch, [data-page=generate] > .palette-switch { margin-top: 28px; }
 .seg a { text-decoration: none; padding: 6px 16px; border-radius: 999px; font-size: 14px; color: var(--muted); }
 .seg a.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 .design-head { margin-bottom: 30px; }
@@ -590,8 +592,9 @@ dialog::backdrop { background: rgba(29,27,24,.55); backdrop-filter: blur(3px); }
   dialog { padding: 18px; }
   select, .filters input[type=search], #hex { font-size: 16px; }
   .topbar { padding: 8px 16px; }
-  .brand { display: none; }
-  .topbar { justify-content: center; }
+  .brand { font-size: 0; gap: 0; }
+  .palette-switch { display: flex; width: fit-content; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .seg a { white-space: nowrap; padding: 6px 12px; }
   .tabs { gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
   .tabs a { padding: 6px 7px; font-size: 13px; }
   .tab-pal { margin-right: 4px; }
@@ -627,4 +630,4 @@ dialog::backdrop { background: rgba(29,27,24,.55); backdrop-filter: blur(3px); }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 .rel .no .pair-box { outline: 3px dashed #a4342a; outline-offset: 3px; }
-@media (max-width: 360px) { .topbar { padding: 8px 6px; } .tabs { gap: 0; } .tabs a { padding: 6px 5px; font-size: 12.5px; } .brand { display: none; } }
+@media (max-width: 360px) { .seg a { padding: 6px 9px; font-size: 13px; } }
