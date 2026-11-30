@@ -44,6 +44,8 @@ It is a static site with no build step. Open `index.html` in a browser, or serve
 python3 -m http.server
 ```
 
+Before each commit, run `python3 tools/stamp.py`. It adds a content hash to the script and stylesheet links in `index.html` (`app.js?v=1a2b3c4d`), so browsers never mix a new page with cached old files.
+
 ## Files
 
 | File | Contents |
