@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wada · Color combinations from 1933</title>
-<meta name="description" content="Pick one color. Get palettes from Sanzo Wada's A Dictionary of Color Combinations (1933).">
+<title>Color Combinations · From Wada's 1933 dictionary to modern color science</title>
+<meta name="description" content="Pick one color. Get palettes from Sanzo Wada's 1933 dictionary, color-wheel harmonies and tonal scales, with contrast and color-blindness checks. A guide to color rules from Goethe to WCAG, with credit to every source.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=DM+Sans:wght@400;500;600&family=DM+Mono&display=swap" rel="stylesheet">
@@ -12,15 +12,25 @@
 </head>
 <body>
 
-<nav class="spine" id="spine" aria-label="All 159 colors in the dictionary"></nav>
+<nav class="spine" id="spine" aria-label="All 159 colors in Wada's dictionary"></nav>
 
-<header class="hero">
-  <div class="hero-text">
-    <p class="kicker">配色総鑑 · Sanzo Wada · 1933</p>
-    <h1>Start with one color.<br><em>Leave with a palette.</em></h1>
-    <p class="lede">Ninety years ago, the painter Sanzo Wada made 348 color combinations from 159 colors. Give us one color and we find its place in his dictionary.</p>
+<div class="topbar">
+  <a class="brand" href="#find">Color Combinations</a>
+  <div class="tabs" role="tablist">
+    <a href="#find" data-tab="find">Find in Wada</a>
+    <a href="#browse" data-tab="browse">Browse all 348</a>
+    <a href="#generate" data-tab="generate">Generate</a>
+    <a href="#guide" data-tab="guide">Guide</a>
   </div>
-  <div class="hero-pick">
+</div>
+
+<header class="hero" id="hero">
+  <div class="hero-text">
+    <p class="kicker">Wada 1933 · Itten · Albers · Munsell · OKLCH · WCAG</p>
+    <h1>Start with one color.<br><em>Leave with a palette.</em></h1>
+    <p class="lede">Get palettes from Sanzo Wada's 1933 dictionary, color-wheel harmonies and tonal scales, all checked for contrast and color blindness. A guide explains the rules behind them, from Goethe to WCAG, and credits each source.</p>
+  </div>
+  <div class="hero-pick" id="drop">
     <label class="orb" title="Choose a color">
       <input type="color" id="picker" value="#c0504d" aria-label="Color picker">
       <span class="orb-hint">tap to pick</span>
@@ -29,38 +39,118 @@
       <input type="text" id="hex" value="#c0504d" spellcheck="false" aria-label="Hex color">
       <button class="btn" id="random" title="Pick a random Wada color">🎲 Surprise me</button>
     </div>
-    <button class="link-btn" id="share">Copy link to this color</button>
+    <div class="hero-links">
+      <label class="link-btn" title="The image stays on your computer">🖼 Colors from an image<input type="file" id="imageFile" accept="image/*" hidden></label>
+      <button class="link-btn" id="share">🔗 Copy link</button>
+    </div>
+    <div class="image-colors" id="imageColors" hidden></div>
   </div>
 </header>
 
 <main>
+
+<!-- ============ FIND ============ -->
+<div data-page="find">
   <section>
-    <h2 class="label">Closest colors in the dictionary</h2>
+    <h2 class="label">Closest colors in Wada's dictionary</h2>
     <div class="matches" id="matches"></div>
   </section>
-
   <section>
     <div class="combo-head">
       <h2 class="title" id="comboTitle">Combinations</h2>
       <div class="controls">
-        <div class="seg" role="group" aria-label="View">
-          <button data-view="swatch" class="on">Swatches</button>
-          <button data-view="poster">Posters</button>
+        <div class="seg" role="group" aria-label="Display">
+          <button data-art="swatch" class="on">Swatches</button>
+          <button data-art="poster">Posters</button>
         </div>
         <label class="switch"><input type="checkbox" id="useMine" checked><span></span>Use my exact color</label>
-        <label class="switch"><input type="checkbox" id="ratio"><span></span>Wada proportions</label>
+        <label class="switch"><input type="checkbox" class="ratio"><span></span>Wada proportions</label>
         <label class="switch" title="Only palettes with a color pair of at least 4.5:1 (WCAG AA for body text)"><input type="checkbox" id="readable"><span></span>Readable text only</label>
         <select id="filter" aria-label="Filter by pattern"><option value="">All patterns</option></select>
       </div>
     </div>
     <div class="combos" id="combos"></div>
   </section>
+</div>
 
-  <section class="rules" id="rules">
-    <p class="kicker">From Wada's own notes, 1933</p>
-    <h2 class="title">How Wada thought about color</h2>
-    <p class="lede small">He described every color by three properties: <b>hue</b>, <b>chroma</b> (how strong the color is) and <b>lightness</b>. From these he made two families with five tones each. He called them "a standard and a pillar, but not something you must obey".</p>
+<!-- ============ BROWSE ============ -->
+<div data-page="browse" hidden>
+  <section>
+    <div class="combo-head">
+      <div>
+        <p class="kicker">Wada · 配色総鑑 · 1933</p>
+        <h2 class="title" id="browseTitle">All 348 palettes</h2>
+      </div>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Display">
+          <button data-art="swatch" class="on">Swatches</button>
+          <button data-art="poster">Posters</button>
+        </div>
+        <label class="switch"><input type="checkbox" class="ratio"><span></span>Wada proportions</label>
+      </div>
+    </div>
+    <div class="filters">
+      <input type="search" id="bSearch" placeholder="Search color names" aria-label="Search color names">
+      <select id="bSize" aria-label="Number of colors"><option value="">2, 3 or 4 colors</option><option>2</option><option>3</option><option>4</option></select>
+      <select id="bFamily" aria-label="Family"><option value="">Similar or Contrasting</option><option>Similar</option><option>Contrasting</option></select>
+      <select id="bTone" aria-label="Tone"><option value="">Any tone</option><option>Light</option><option>Dark</option><option>Pale</option><option>Rich/Deep</option><option>Pan</option></select>
+      <select id="bTemp" aria-label="Temperature"><option value="">Warm or cool</option><option>Warm</option><option>Cool</option><option>Warm + cool</option><option>Neutral</option></select>
+      <select id="bSort" aria-label="Sort"><option value="num">Book order</option><option value="contrast">Most contrast first</option><option value="light">Lightest first</option><option value="dark">Darkest first</option></select>
+      <label class="switch"><input type="checkbox" id="bReadable"><span></span>Readable text only</label>
+    </div>
+    <div class="combos" id="browseGrid"></div>
+    <div class="more"><button class="btn ghost" id="bMore">Show more</button></div>
+  </section>
+</div>
 
+<!-- ============ GENERATE ============ -->
+<div data-page="generate" hidden>
+  <section>
+    <div class="combo-head">
+      <div>
+        <p class="kicker">Color-wheel harmonies · calculated in OKLCH</p>
+        <h2 class="title">New palettes from your color</h2>
+      </div>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Display">
+          <button data-art="swatch" class="on">Swatches</button>
+          <button data-art="poster">Posters</button>
+        </div>
+        <label class="switch" title="Replace each generated color with the nearest color from Wada's dictionary"><input type="checkbox" id="snap"><span></span>Snap to Wada's colors</label>
+      </div>
+    </div>
+    <p class="lede small">These are the classic color-wheel harmonies, as taught by Johannes Itten. We turn the hue on the OKLCH color wheel. Hue alone gives no contrast, so we also make the other colors lighter or darker (Itten's light-dark contrast) to give each palette a readable pair. Turn on <i>Snap to Wada's colors</i> to use only colors from the 1933 dictionary.</p>
+    <div class="combos" id="harmonies"></div>
+  </section>
+  <section>
+    <h2 class="title">Tonal scale</h2>
+    <p class="lede small">Ten steps of your hue from light to dark, with even steps in perceived lightness. Use it for backgrounds, borders, hover states and text. Click a step to copy it.</p>
+    <div class="scale" id="scale"></div>
+    <div class="scale-actions"><button class="btn ghost" id="copyScale">Copy as CSS variables</button></div>
+  </section>
+</div>
+
+<!-- ============ GUIDE ============ -->
+<div data-page="guide" hidden>
+  <section class="guide-intro">
+    <p class="kicker">A short guide to color combinations</p>
+    <h2 class="title big">Two hundred years of color rules, <em>in one page.</em></h2>
+    <p class="lede">Color rules come from painters, scientists and standards groups. This guide puts them in time order. Each chapter tells you where an idea comes from, what it says and how to use it. The demos use your color.</p>
+    <ol class="timeline" id="timeline"></ol>
+  </section>
+
+  <article class="chapter" id="ch-hvc">
+    <p class="kicker">Munsell 1905 · Ostwald 1916 · CIE 1931</p>
+    <h2 class="title">1. Three numbers for every color</h2>
+    <p>Albert Munsell said that names like "sky blue" are not exact, so he described each color with three numbers: <b>hue</b> (which color), <b>value</b> (how light) and <b>chroma</b> (how strong). Wilhelm Ostwald made a different system in 1916 that mixes each hue with white and black. Wada knew both systems, and he used the same three properties for his palettes.</p>
+    <p><b>Use it:</b> when two colors do not work together, change one property at a time. Usually the problem is lightness or chroma, not hue.</p>
+    <div class="demo" id="demoHvc"></div>
+  </article>
+
+  <article class="chapter" id="ch-wada">
+    <p class="kicker">Sanzo Wada · 配色総鑑 · 1933</p>
+    <h2 class="title">2. Wada's ten patterns</h2>
+    <p>Wada explained color composition with "two viewpoints and ten patterns", taken from older European color teaching. He called them "a standard and a pillar, but not something you must obey". He did not label each palette in the book. This site estimates the pattern for each one.</p>
     <div class="families">
       <div class="family">
         <h3>同色調 <span>Similar</span></h3>
@@ -71,27 +161,181 @@
         <p>Harmony between colors of completely different quality. Wada calls it "truly difficult", but also more interesting.</p>
       </div>
     </div>
-
     <div class="tones" id="toneCards"></div>
-
     <div class="advice">
-      <div><b>01</b><h4>Never use equal areas</h4><p>The book shows equal swatches only for convenience. In a kimono, the collar is a tiny accent, the kimono takes most of the area and the sash comes next. Turn on <i>Wada proportions</i> to see this.</p></div>
+      <div><b>01</b><h4>Never use equal areas</h4><p>The book shows equal swatches only for convenience. In a kimono, the collar is a tiny accent, the kimono takes most of the area and the sash comes next.</p></div>
       <div><b>02</b><h4>Big areas look weaker</h4><p>A color on a large area looks lighter and weaker than the same color in a small swatch.</p></div>
       <div><b>03</b><h4>Warm and cool</h4><p>Reds, oranges and yellows are warm. Blues and greens are cool. Each hue also has warmer and cooler versions.</p></div>
       <div><b>04</b><h4>Start easy</h4><p>For clothes, rooms and furniture, a <i>Similar · Pan</i> palette is the safest choice.</p></div>
     </div>
+    <p class="note">How this site estimates the pattern: "Similar" if the colored (not gray) swatches are within 60° of each other on the CIELAB hue wheel, "Contrasting" if not. Each color gets a tone from its lightness and chroma. If all tones are the same, the palette gets that tone. If not, it is "Pan".</p>
+  </article>
 
-    <p class="note">Wada did not label each palette. This site estimates the pattern: "Similar" if the colored swatches are within 60° of each other on the color wheel, "Contrasting" if not. Each color gets a tone from its lightness and chroma. If all tones are the same, the palette gets that tone. If not, it is "Pan".</p>
+  <article class="chapter" id="ch-albers">
+    <p class="kicker">Chevreul 1839 · Albers 1963</p>
+    <h2 class="title">3. A color changes with its neighbors</h2>
+    <p>Michel-Eugène Chevreul, a chemist at a French tapestry factory, saw that the same thread looked different next to different colors. He called it <b>simultaneous contrast</b>. Josef Albers made this the center of his course and his book <i>Interaction of Color</i>: "color is the most relative medium in art".</p>
+    <p><b>Use it:</b> always judge a color in its final place, next to its real neighbors. A swatch alone can lie.</p>
+    <div class="demo" id="demoAlbers"></div>
+  </article>
+
+  <article class="chapter" id="ch-itten">
+    <p class="kicker">Goethe 1810 · Itten 1961</p>
+    <h2 class="title">4. Itten's seven contrasts</h2>
+    <p>Johannes Itten taught color at the Bauhaus. In <i>The Art of Color</i> he named seven kinds of contrast that make a combination work:</p>
+    <ol class="contrasts">
+      <li><b>Hue:</b> clear, different hues side by side, such as yellow, red and blue.</li>
+      <li><b>Light and dark:</b> differences in lightness. This is also the base of readable text.</li>
+      <li><b>Cold and warm:</b> blue-green against red-orange.</li>
+      <li><b>Complementary:</b> opposite hues. Each makes the other look stronger.</li>
+      <li><b>Simultaneous:</b> the eye adds the opposite color at the edge of a color (see Chevreul).</li>
+      <li><b>Saturation:</b> strong colors against dull ones.</li>
+      <li><b>Extension:</b> balance by area. A strong, light color needs less area than a dark one.</li>
+    </ol>
+    <p>For extension, Itten used light values from Goethe's <i>Theory of Colours</i>: yellow 9, orange 8, red 6, green 6, blue 4, violet 3. Balanced areas are the inverse, so yellow and violet balance at 1:3, orange and blue at 1:2, red and green at 1:1.</p>
+    <div class="demo" id="demoExtension"></div>
+  </article>
+
+  <article class="chapter" id="ch-order">
+    <p class="kicker">Moon &amp; Spencer 1944 · Ou &amp; Luo 2006</p>
+    <h2 class="title">5. Make the difference clear</h2>
+    <p>Parry Moon and Domina Eberle Spencer described harmony with numbers. Two colors are harmonious when their difference is clear: <b>identity</b> (the same), <b>similarity</b> (a small difference) or <b>contrast</b> (a large difference). Differences between these zones are <b>ambiguous</b>, and they look like a mistake.</p>
+    <p>Li-Chen Ou and Ronnier Luo tested 1,431 color pairs with real observers. In their results, pairs tended to look more harmonious when the two colors had the same hue or the same chroma, when they were light, and when their lightness was clearly different.</p>
+    <p><b>Use it:</b> if two colors are "almost the same", make them the same or make them clearly different. Wada's Similar and Contrasting families follow the same idea.</p>
+  </article>
+
+  <article class="chapter" id="ch-wheel">
+    <p class="kicker">The color wheel · taught by Itten</p>
+    <h2 class="title">6. Color-wheel harmonies</h2>
+    <p>Designers often start from fixed angles on the color wheel. Itten's 12-part wheel made these common in art schools. Nobody owns them, and no one invented all of them.</p>
+    <ul class="plain">
+      <li><b>Complementary (180°):</b> two opposite hues. High energy.</li>
+      <li><b>Analogous (±30°):</b> neighbor hues. Calm, like Wada's Similar family.</li>
+      <li><b>Split complementary (150° and 210°):</b> softer than complementary.</li>
+      <li><b>Triadic (120°):</b> three equal steps. Lively and balanced.</li>
+      <li><b>Square (90°):</b> four hues. Let one lead.</li>
+      <li><b>Monochromatic:</b> one hue in many lightness steps.</li>
+    </ul>
+    <p><b>Use it:</b> the angles give you hues only. You still choose lightness, chroma and area. See your color in each harmony in <a href="#generate">Generate</a>.</p>
+  </article>
+
+  <article class="chapter" id="ch-tone">
+    <p class="kicker">PCCS 1964 · Kobayashi 1981</p>
+    <h2 class="title">7. Tone and mood</h2>
+    <p>After Wada, the Japan Color Research Institute, which he founded, made the <b>Practical Color Co-ordinate System (PCCS)</b>. Its main idea is <b>tone</b>: lightness and chroma together, with names like pale, soft, vivid and dark. Colors of the same tone feel related even when their hues are different. This continues Wada's tones.</p>
+    <p>Shigenobu Kobayashi asked people to describe colors with pairs of opposite words. He found three main axes of mood: <b>warm or cool</b>, <b>soft or hard</b>, and <b>clear or grayish</b>. His <i>Color Image Scale</i> uses them to match palettes to words such as "elegant" or "dynamic".</p>
+    <p><b>Use it:</b> to make a palette feel calm, keep all colors in one tone. To give it energy, mix tones, as in Wada's Pan pattern.</p>
+  </article>
+
+  <article class="chapter" id="ch-area">
+    <p class="kicker">Wada 1933 · interior design rule of thumb</p>
+    <h2 class="title">8. Proportion: the 60-30-10 rule</h2>
+    <p>Wada said never to use equal areas. Interior designers have a well-known rule of thumb for the same idea: about <b>60%</b> main color, <b>30%</b> second color and <b>10%</b> accent. Nobody knows who first wrote it down. Treat it as a starting point, not a law.</p>
+    <div class="demo" id="demoArea"></div>
+  </article>
+
+  <article class="chapter" id="ch-space">
+    <p class="kicker">CIELAB 1976 · Oklab 2020</p>
+    <h2 class="title">9. Lightness you can trust</h2>
+    <p>In HSL, all fully saturated colors at "50% lightness" have the same number, but they do not look equally light. <b>CIELAB</b> (CIE, 1976) and <b>Oklab / OKLCH</b> (Björn Ottosson, 2020) are made so that equal numbers look equal. OKLCH is now part of CSS, so you can write <code>oklch(70% 0.1 250)</code> in a stylesheet.</p>
+    <p><b>Use it:</b> make palettes and tonal scales in OKLCH. This site uses CIELAB to find the nearest Wada colors and OKLCH to generate palettes.</p>
+    <div class="demo" id="demoSpace"></div>
+  </article>
+
+  <article class="chapter" id="ch-wcag">
+    <p class="kicker">W3C · WCAG 2.2 · 2023</p>
+    <h2 class="title">10. Contrast for text and controls</h2>
+    <p>The Web Content Accessibility Guidelines measure contrast as a ratio from 1:1 to 21:1:</p>
+    <ul class="plain">
+      <li><b>4.5:1</b> for normal text (AA). <b>7:1</b> for AAA.</li>
+      <li><b>3:1</b> for large text (24px, or 18.66px bold) and for controls, icons and focus outlines.</li>
+      <li><b>Do not use color alone</b> to show meaning. Add text, icons or patterns.</li>
+    </ul>
+    <p>A newer method, APCA, was proposed for the next version, WCAG 3. It is not part of any standard now, and the W3C says the WCAG 3 contrast method is not decided yet. For real projects, use WCAG 2.2.</p>
+    <div class="demo" id="demoContrast"></div>
+  </article>
+
+  <article class="chapter" id="ch-cvd">
+    <p class="kicker">Machado, Oliveira &amp; Fernandes 2009</p>
+    <h2 class="title">11. Not everyone sees the same colors</h2>
+    <p>About 1 in 12 men and 1 in 200 women of Northern European descent have some red-green color vision deficiency. This site simulates the three main types with the model of Machado, Oliveira and Fernandes. Use the <b>Preview</b> button on any palette to see a sample website as people with each type may see it.</p>
+    <p><b>Use it:</b> make sure important colors also differ in lightness, not only in hue. Lightness differences survive every type of color blindness.</p>
+    <div class="demo" id="demoCvd"></div>
+  </article>
+
+  <section class="sources" id="sources">
+    <h2 class="title">Sources and credits</h2>
+    <p class="lede small">This site is a study tool. It summarizes each source in our own words. Please read the originals.</p>
+    <ul>
+      <li><b>Sanzo Wada</b>, <i>配色総鑑 (Haishoku Sōkan)</i>, 6 volumes, 1933–34. Reprinted as <i>A Dictionary of Color Combinations</i>, Seigensha, Kyoto. Wada's rules are summarized from his commentary "概説と其活用" in that edition.</li>
+      <li><b>Color data:</b> Matt DesLauriers, <a href="https://github.com/mattdesl/dictionary-of-colour-combinations">dictionary-of-colour-combinations</a>, MIT License.</li>
+      <li><b>Johann Wolfgang von Goethe</b>, <i>Zur Farbenlehre</i> (Theory of Colours), 1810.</li>
+      <li><b>Michel-Eugène Chevreul</b>, <i>De la loi du contraste simultané des couleurs</i>, 1839.</li>
+      <li><b>Albert H. Munsell</b>, <a href="https://www.gutenberg.org/ebooks/26054"><i>A Color Notation</i></a>, 1905.</li>
+      <li><b>Wilhelm Ostwald</b>, <i>Die Farbenfibel</i>, 1916.</li>
+      <li><b>CIE</b>, XYZ color space (1931) and CIELAB (1976).</li>
+      <li><b>Parry Moon and Domina Eberle Spencer</b>, papers on color harmony in the <i>Journal of the Optical Society of America</i>, 1944.</li>
+      <li><b>Johannes Itten</b>, <i>Kunst der Farbe</i> (The Art of Color), 1961.</li>
+      <li><b>Josef Albers</b>, <i>Interaction of Color</i>, Yale University Press, 1963.</li>
+      <li><b>Japan Color Research Institute</b>, Practical Color Co-ordinate System (PCCS), 1964.</li>
+      <li><b>Shigenobu Kobayashi</b>, <a href="https://doi.org/10.1002/col.5080060210">"The aim and method of the Color Image Scale"</a>, <i>Color Research &amp; Application</i>, 1981.</li>
+      <li><b>Li-Chen Ou and M. Ronnier Luo</b>, <a href="https://doi.org/10.1002/col.20208">"A colour harmony model for two-colour combinations"</a>, <i>Color Research &amp; Application</i> 31(3), 2006.</li>
+      <li><b>Gustavo M. Machado, Manuel M. Oliveira and Leandro A. F. Fernandes</b>, <a href="https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html">"A Physiologically-based Model for Simulation of Color Vision Deficiency"</a>, <i>IEEE TVCG</i> 15(6), 2009.</li>
+      <li><b>Björn Ottosson</b>, <a href="https://bottosson.github.io/posts/oklab/">"A perceptual color space for image processing"</a> (Oklab), 2020.</li>
+      <li><b>W3C</b>, <a href="https://www.w3.org/TR/WCAG22/">Web Content Accessibility Guidelines (WCAG) 2.2</a>, 2023, and the <a href="https://www.w3.org/WAI/WCAG3/">WCAG 3 introduction</a>.</li>
+      <li><b>W3C</b>, <a href="https://www.w3.org/TR/css-color-4/">CSS Color Module Level 4</a> (oklch).</li>
+      <li><b>60-30-10 rule:</b> a traditional interior design guideline with no known author.</li>
+    </ul>
   </section>
+</div>
 </main>
 
 <footer>
-  <p>Colors and combinations from Sanzo Wada, <i>配色総鑑</i> (1933–34), reprinted by Seigensha as <i>A Dictionary of Color Combinations</i>. Color data from <a href="https://github.com/mattdesl/dictionary-of-colour-combinations">mattdesl/dictionary-of-colour-combinations</a>. Screen colors are approximations of the printed book.</p>
+  <p>Palettes from Sanzo Wada, <i>配色総鑑</i> (1933–34). Color data by <a href="https://github.com/mattdesl/dictionary-of-colour-combinations">Matt DesLauriers</a> (MIT). Color rules from the people listed in the <a href="#guide" data-goto="sources">Sources</a>. Screen colors are approximations of printed colors. <a href="https://github.com/tilakp/color-dictionary">Code on GitHub</a>.</p>
 </footer>
+
+<dialog id="modal">
+  <div class="modal-head">
+    <div>
+      <p class="kicker" id="mKicker"></p>
+      <h3 id="mTitle"></h3>
+    </div>
+    <div class="seg" role="group" aria-label="Section">
+      <button data-mtab="preview" class="on">Preview</button>
+      <button data-mtab="export">Export</button>
+    </div>
+    <button class="close" id="mClose" aria-label="Close">✕</button>
+  </div>
+  <div id="mPreview">
+    <div class="controls">
+      <select id="mVision" aria-label="Vision type">
+        <option value="normal">Typical color vision</option>
+        <option value="protanopia">Protanopia (no red cones)</option>
+        <option value="deuteranopia">Deuteranopia (no green cones)</option>
+        <option value="tritanopia">Tritanopia (no blue cones)</option>
+        <option value="achromatopsia">Achromatopsia (no color)</option>
+      </select>
+      <label class="switch"><input type="checkbox" id="mDark"><span></span>Dark background</label>
+    </div>
+    <div id="mSite"></div>
+    <div id="mChecks"></div>
+  </div>
+  <div id="mExport" hidden>
+    <div class="seg" role="group" aria-label="Format">
+      <button data-fmt="css" class="on">CSS variables</button>
+      <button data-fmt="tailwind">Tailwind v4</button>
+      <button data-fmt="tokens">Design tokens (JSON)</button>
+    </div>
+    <pre id="mCode"></pre>
+    <button class="btn" id="mCopy">Copy code</button>
+    <p class="note">Design tokens use the W3C Design Tokens Community Group format. Tools such as Tokens Studio for Figma can import them.</p>
+  </div>
+</dialog>
 
 <div id="toast" role="status"></div>
 
 <script src="colors.js"></script>
+<script src="color.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

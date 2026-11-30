@@ -1,19 +1,31 @@
-# Wada · Color combinations from 1933
+# Color Combinations
 
 **Live site: https://tilakp.github.io/color-dictionary/**
 
-Pick one color. Get palettes from Sanzo Wada's *A Dictionary of Color Combinations* (配色総鑑, 1933–34): 159 colors and 348 combinations.
+Pick one color. Get palettes from Sanzo Wada's *A Dictionary of Color Combinations* (配色総鑑, 1933–34), color-wheel harmonies and tonal scales, all checked for contrast and color blindness. A guide explains the color rules behind them, from Goethe to WCAG, and credits each source.
 
 ![Screenshot of the site](docs/screenshot.png)
 
 ## What it does
 
-- Finds the 5 dictionary colors nearest to your color (CIE Lab distance) and shows every palette that uses them.
-- Puts your exact color into the palettes, or shows the original book colors.
-- Labels each palette with one of Wada's 10 patterns: **Similar** (同色調) or **Contrasting** (異色調), each in a Light, Dark, Pale, Rich/Deep or Pan tone. Wada did not label the palettes himself, so the site estimates the pattern from hue, chroma and lightness.
-- **Wada proportions:** shows palettes with unequal areas (main color, second color, accent), as Wada recommends.
-- **Posters:** shows each palette as a small poster.
-- Click a swatch to copy its hex code. The color is kept in the URL, so you can share a link to it.
+**Find in Wada:** finds the 5 dictionary colors nearest to your color (CIELAB distance) and shows every palette from the book that uses them. Your exact color can replace the book color.
+
+**Browse all 348:** every palette in the book, with filters for size, Wada pattern, tone, warm or cool, and readable text, plus search by color name.
+
+**Generate:** complementary, analogous, split complementary, triadic, square and monochromatic palettes, calculated in OKLCH. Colors also change in lightness so that each palette has a readable text pair. "Snap to Wada's colors" uses only colors from the book. A 10-step tonal scale (50 to 900) can be copied as CSS variables.
+
+**Guide:** a timeline and 11 short chapters with live demos that use your color: Munsell and Ostwald, Wada's ten patterns, Chevreul and Albers, Itten's seven contrasts, Moon & Spencer and Ou & Luo, color-wheel harmonies, PCCS and Kobayashi, the 60-30-10 rule, CIELAB and OKLCH, WCAG 2.2 contrast, and color vision deficiency.
+
+**On every palette:**
+- Wada pattern label (Similar or Contrasting, in a Light, Dark, Pale, Rich/Deep or Pan tone). Wada did not label his palettes, so the site estimates it.
+- The best text pair and its WCAG 2.2 level
+- **Preview in UI:** a sample website in the palette, with WCAG checks and simulations of protanopia, deuteranopia, tritanopia and achromatopsia
+- **Export:** CSS variables, Tailwind v4 `@theme`, or W3C design tokens (JSON)
+- "Wada proportions" (unequal areas) and a poster view
+
+**Colors from an image:** finds the main colors of an image. The image stays in your browser.
+
+The color is kept in the URL (`?c=4f7d8a`), so you can share a link to it.
 
 ## Run it
 
@@ -29,7 +41,8 @@ python3 -m http.server
 |---|---|
 | `index.html` | Page structure |
 | `style.css` | Styles |
-| `app.js` | Color matching, pattern labels, rendering |
+| `app.js` | Pages, pattern labels, preview, export, image colors |
+| `color.js` | Color math: CIELAB, OKLCH, WCAG contrast, color-blindness simulation, k-means |
 | `colors.js` | The 159 colors with names, hex, CMYK and palette numbers |
 
 ## Credits
@@ -37,6 +50,7 @@ python3 -m http.server
 - Colors and combinations: Sanzo Wada, *配色総鑑* (1933–34), reprinted by Seigensha as *A Dictionary of Color Combinations*.
 - Color data: [mattdesl/dictionary-of-colour-combinations](https://github.com/mattdesl/dictionary-of-colour-combinations), MIT License. See [LICENSE-data.md](LICENSE-data.md).
 - Wada's rules are summarized from his commentary "概説と其活用" (Overview and How to Use It).
+- The guide summarizes Goethe, Chevreul, Munsell, Ostwald, the CIE, Moon & Spencer, Itten, Albers, the Japan Color Research Institute (PCCS), Kobayashi, Ou & Luo, Machado, Oliveira & Fernandes (color-blindness model), Björn Ottosson (Oklab) and the W3C (WCAG 2.2). The full list with links is in the "Sources and credits" section of the Guide.
 
 Screen colors are approximations of the printed book.
 
