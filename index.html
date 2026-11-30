@@ -11,12 +11,13 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 
 <nav class="spine" id="spine" aria-label="All 159 colors in Wada's dictionary"></nav>
 
 <div class="topbar">
   <a class="brand" href="#find"><i></i>Color Combinations</a>
-  <div class="tabs" role="tablist">
+  <div class="tabs">
     <a href="#find" data-tab="find">Find</a>
     <a href="#browse" data-tab="browse">Browse</a>
     <a href="#generate" data-tab="generate">Generate</a>
@@ -40,14 +41,14 @@
       <button class="btn" id="random" title="Pick a random Wada color (or press R)">🎲 Surprise me</button>
     </div>
     <div class="hero-links">
-      <label class="link-btn" title="Find the main colors of an image. You can also drop an image here. It stays on your computer.">🖼 From image<input type="file" id="imageFile" accept="image/*" hidden></label>
+      <label class="link-btn" title="Find the main colors of an image. You can also drop an image here. It stays on your computer.">🖼 From image<input type="file" id="imageFile" accept="image/*"></label>
       <button class="link-btn" id="share" title="Copy a link to this color">🔗 Share</button>
     </div>
     <div class="image-colors" id="imageColors" hidden></div>
   </div>
 </header>
 
-<main>
+<main id="main" tabindex="-1">
 
 <!-- ============ FIND ============ -->
 <div data-page="find">
@@ -60,8 +61,8 @@
       <h2 class="title" id="comboTitle">Combinations</h2>
       <div class="controls">
         <div class="seg" role="group" aria-label="Display">
-          <button data-art="swatch" class="on">Swatches</button>
-          <button data-art="poster">Posters</button>
+          <button data-art="swatch" class="on" aria-pressed="true">Swatches</button>
+          <button data-art="poster" aria-pressed="false">Posters</button>
         </div>
         <label class="switch" title="Put your exact color into the palettes"><input type="checkbox" id="useMine" checked><span></span>My color</label>
         <label class="switch" title="Unequal areas (main, second, accent), as Wada recommends"><input type="checkbox" class="ratio"><span></span>Proportions</label>
@@ -83,8 +84,8 @@
       </div>
       <div class="controls">
         <div class="seg" role="group" aria-label="Display">
-          <button data-art="swatch" class="on">Swatches</button>
-          <button data-art="poster">Posters</button>
+          <button data-art="swatch" class="on" aria-pressed="true">Swatches</button>
+          <button data-art="poster" aria-pressed="false">Posters</button>
         </div>
         <label class="switch" title="Unequal areas (main, second, accent), as Wada recommends"><input type="checkbox" class="ratio"><span></span>Proportions</label>
       </div>
@@ -113,9 +114,10 @@
       </div>
       <div class="controls">
         <div class="seg" role="group" aria-label="Display">
-          <button data-art="swatch" class="on">Swatches</button>
-          <button data-art="poster">Posters</button>
+          <button data-art="swatch" class="on" aria-pressed="true">Swatches</button>
+          <button data-art="poster" aria-pressed="false">Posters</button>
         </div>
+        <label class="switch" title="Make the other colors lighter or darker, so each palette has a readable text pair"><input type="checkbox" id="gReadable"><span></span>Readable</label>
         <label class="switch" title="Replace each generated color with the nearest color from Wada's dictionary"><input type="checkbox" id="snap"><span></span>Wada colors only</label>
       </div>
     </div>
@@ -314,7 +316,7 @@
   <p>Palettes by Sanzo Wada (1933). Data by <a href="https://github.com/mattdesl/dictionary-of-colour-combinations">Matt DesLauriers</a> (MIT). Rules from the people in the <a href="#guide" data-goto="sources">sources</a>. <a href="https://github.com/tilakp/color-dictionary">Code on GitHub</a>.</p>
 </footer>
 
-<dialog id="modal">
+<dialog id="modal" aria-labelledby="mTitle">
   <div class="modal-head">
     <div>
       <p class="kicker" id="mKicker"></p>

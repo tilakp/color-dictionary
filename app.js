@@ -54,11 +54,29 @@ function setColor(hex, fromDictionary) {
   const lab = toLab(hex);
   state.near = COLORS.map(c => ({ c, d: dist(lab, c.lab) })).sort((a, b) => a.d - b.d).slice(0, 5);
   state.selected = fromDictionary || state.near[0].c;
-  document.documentElement.style.setProperty('--accent', hex);
-  document.documentElement.style.setProperty('--on-accent', textOn(hex));
-  history.replaceState(null, '', `?c=${hex.slice(1)}${location.hash}`);
-  renderSpine();
-  renderPage();
+  const root = document.documentElement.style;
+  root.setProperty('--accent', hex);
+  root.setProperty('--on-accent', textOn(hex));
+  root.setProperty('--accent-ink', inkOn(hex));
+  // Safari limits replaceState calls, and the picker fires many events: update the URL after a pause
+  clearTimeout(urlTimer);
+  urlTimer = setTimeout(() => { urlTimer = 0; history.replaceState(null, '', shareUrl()); }, 250);
+  // At most one render per 16 ms (about one per frame) while the picker is dragged
+  if (!frame) frame = setTimeout(() => { frame = 0; renderSpine(); renderPage(true); }, 16);
+}
+let frame = 0, urlTimer = 0;
+const shareUrl = () => `${location.pathname}?c=${state.hex.slice(1)}${location.hash}`;
+// The accent made dark enough to read as text on the page (4.5:1 or more), same hue
+function inkOn(hex, bg = '#f4efe6') {
+  let { L, C, h } = toOklch(hex), x = hex;
+  while (contrast(x, bg) < 4.5 && L > 0) { L -= 0.02; x = fromOklch(L, C, h); }
+  return x;
+}
+// Replays the entrance animation only when the list itself changes, not on a color change
+function setList(el, key, html) {
+  el.classList.toggle('no-enter', el.dataset.key === key);
+  el.dataset.key = key;
+  el.innerHTML = html;
 }
 
 // ---------- Pages ----------
@@ -68,13 +86,23 @@ function showPage() {
   state.page = PAGES.includes(h) ? h : 'find';
   document.body.className = 'p-' + state.page;
   $$('[data-page]').forEach(el => el.hidden = el.dataset.page !== state.page);
-  $$('[data-tab]').forEach(el => el.classList.toggle('on', el.dataset.tab === state.page));
+  $$('[data-tab]').forEach(el => { const on = el.dataset.tab === state.page; el.classList.toggle('on', on); el.toggleAttribute('aria-current', on); if (on) el.setAttribute('aria-current', 'page'); });
   renderPage();
 }
-function renderPage() {
+function renderPage(fromColor) {
+  if (fromColor && state.page === 'browse') return;
   ({ find: renderFind, browse: renderBrowse, generate: renderGenerate, guide: renderGuide })[state.page]();
 }
-window.addEventListener('hashchange', () => { showPage(); window.scrollTo({ top: 0 }); });
+// popstate fires for hash changes and for Back/Forward between ?c= values
+window.addEventListener('popstate', () => {
+  const c = new URLSearchParams(location.search).get('c');
+  if (urlTimer) {
+    // A color change is not in the URL yet (tab clicked during the delay): write it now, keep the color
+    clearTimeout(urlTimer); urlTimer = 0;
+    history.replaceState(null, '', shareUrl());
+  } else if (c && /^[0-9a-f]{6}$/i.test(c) && '#' + c.toLowerCase() !== state.hex) setColor('#' + c.toLowerCase());
+  showPage(); window.scrollTo({ top: 0 });
+});
 
 // ---------- Spine: every color, sorted by hue ----------
 const spineOrder = [...COLORS].sort((a, b) => {
@@ -84,7 +112,14 @@ const spineOrder = [...COLORS].sort((a, b) => {
 });
 $('spine').innerHTML = spineOrder.map(c => `<button style="background:${c.hex}" title="${c.name}" aria-label="${c.name}" data-i="${COLORS.indexOf(c)}"></button>`).join('');
 $('spine').onclick = e => { const i = e.target.dataset.i; if (i) { const c = COLORS[i]; setColor(c.hex, c); } };
-function renderSpine() { for (const b of $('spine').children) b.classList.toggle('on', COLORS[b.dataset.i] === state.selected); }
+function renderSpine() {
+  for (const b of $('spine').children) {
+    const on = COLORS[b.dataset.i] === state.selected;
+    b.classList.toggle('on', on);
+    // On touch screens the spine scrolls: keep the selected color in view
+    if (on && matchMedia('(hover: none)').matches) b.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }
+}
 
 // ---------- Palette card (used by Find, Browse and Generate) ----------
 // p: { hexes, names, title, num, why, tones, mine (index of the user's color), k }
@@ -102,7 +137,7 @@ function card(p) {
       style="--w:${w[i]};background:${h};color:${textOn(h)}"><span><b>${esc(i === p.mine ? 'Your color' : p.names[i])}</b>${h}</span></button>`).join('')}</div>`;
   const tools = [['copy', 'Copy all hex codes'], ['preview', 'Preview in a sample UI, with contrast and color-blindness checks'], ['export', 'Export as CSS, Tailwind or design tokens']]
     .map(([a, label]) => `<button data-act="${a}" title="${label}" aria-label="${label}">${ICONS[a]}</button>`).join('');
-  return `<article class="combo" style="--i:${Math.min(p.k || 0, 12)}" data-hexes="${p.hexes.join(',')}" data-names="${esc(p.names.join('|'))}" data-title="${esc(p.title)}" data-why="${esc(p.why || '')}">
+  return `<article class="combo" style="--i:${Math.min(p.k || 0, 12)}" data-hexes="${p.hexes.join(',')}" data-names="${esc(JSON.stringify(p.names))}" data-title="${esc(p.title)}" data-why="${esc(p.why || '')}">
     <div class="art">${art}<div class="tools">${tools}</div></div>
     <div class="meta"><span class="pattern" title="${esc(p.why || '')}">${esc(p.title)}</span>${contrastPill(p.hexes, p.names)}${p.num ? `<span class="num">${p.num}</span>` : ''}</div>
   </article>`;
@@ -136,7 +171,7 @@ function poster(h) {
 // ---------- Find ----------
 function renderFind() {
   $('matches').innerHTML = state.near.map(({ c, d }, i) => `
-    <button class="match${c === state.selected ? ' on' : ''}" data-i="${i}">
+    <button class="match${c === state.selected ? ' on' : ''}" data-i="${i}" aria-pressed="${c === state.selected}">
       <span class="chip" style="background:${c.hex}"></span>
       <span><b>${c.name}</b><small>${c.hex} · ${d < 2 ? 'exact' : 'Δ ' + d.toFixed(1)}</small></span>
     </button>`).join('');
@@ -148,8 +183,8 @@ function renderFind() {
     return bestPair(hexes).r >= 4.5;
   });
   $('comboTitle').innerHTML = `${list.length} palette${list.length === 1 ? '' : 's'} with <em>${sel.name}</em>`;
-  $('combos').innerHTML = list.map((n, k) => wadaCard(n, k, useMine)).join('')
-    || `<p class="empty">No palettes with ${sel.name} match these filters. Try "All patterns" or turn off "Readable text only".</p>`;
+  setList($('combos'), [sel.name, filter, readable, useMine, state.art, state.ratio].join('|'), list.map((n, k) => wadaCard(n, k, useMine)).join('')
+    || `<p class="empty">No palettes with ${sel.name} match these filters. Try "All patterns" or turn off "Readable".</p>`);
 }
 $('matches').onclick = e => {
   const b = e.target.closest('.match'); if (!b) return;
@@ -161,7 +196,7 @@ Object.keys(counts).sort().forEach(p => $('filter').insertAdjacentHTML('beforeen
 ['useMine', 'filter', 'readable'].forEach(id => $(id).onchange = renderFind);
 
 // ---------- Browse ----------
-function renderBrowse() {
+function browseList() {
   const q = $('bSearch').value.trim().toLowerCase(), size = $('bSize').value, fam = $('bFamily').value,
     tn = $('bTone').value, tp = $('bTemp').value, sort = $('bSort').value, readable = $('bReadable').checked;
   const list = NUMS.filter(n => {
@@ -171,14 +206,25 @@ function renderBrowse() {
   });
   const by = { contrast: n => -INFO[n].best, light: n => -INFO[n].light, dark: n => INFO[n].light }[sort];
   if (by) list.sort((a, b) => by(a) - by(b));
+  return list;
+}
+function renderBrowse() {
+  const list = browseList();
   $('browseTitle').textContent = list.length === 348 ? 'All 348 palettes' : `${list.length} of 348 palettes`;
+  $('browseGrid').classList.remove('no-enter');
   $('browseGrid').innerHTML = list.slice(0, state.browseLimit).map((n, k) => wadaCard(n, k % 12, false)).join('')
     || `<p class="empty">No palettes match these filters.</p>`;
   $('bMore').hidden = list.length <= state.browseLimit;
 }
 ['bSize', 'bFamily', 'bTone', 'bTemp', 'bSort', 'bReadable'].forEach(id => $(id).onchange = () => { state.browseLimit = 36; renderBrowse(); });
 $('bSearch').oninput = () => { state.browseLimit = 36; renderBrowse(); };
-$('bMore').onclick = () => { state.browseLimit += 36; renderBrowse(); };
+// Show more adds only the new cards, so the visible ones do not animate again
+$('bMore').onclick = () => {
+  const list = browseList(), from = state.browseLimit;
+  state.browseLimit += 36;
+  $('browseGrid').insertAdjacentHTML('beforeend', list.slice(from, state.browseLimit).map((n, k) => wadaCard(n, k % 12, false)).join(''));
+  $('bMore').hidden = list.length <= state.browseLimit;
+};
 
 // ---------- Generate ----------
 const HARMONIES = [
@@ -189,7 +235,7 @@ const HARMONIES = [
   ['Square', [0, 90, 180, 270], 'Four equal steps. Let one color lead.'],
 ];
 function renderGenerate() {
-  const base = toOklch(state.hex), snap = $('snap').checked;
+  const base = toOklch(state.hex), snap = $('snap').checked, readable = $('gReadable').checked;
   const make = (title, desc, hexes, labels, mine) => {
     let names = labels;
     if (snap) {
@@ -207,6 +253,8 @@ function renderGenerate() {
     : fromOklch(Math.min(0.95, Math.max(0.2, base.L + dir * offsets[j++])), base.C, base.h + a)); };
   const strength = hs => hs.reduce((sum, h) => sum + toOklch(h).C, 0);
   const list = HARMONIES.map(([title, angles, desc]) => {
+    // Default: stay close to your lightness, so the hue relationship is easy to see
+    if (!readable) return make(title, desc, build(angles, base.L > 0.55 ? -1 : 1, [0.1, -0.08, 0.05]), angles.map(a => a === 0 ? 'Your color' : `${a > 0 ? '+' : ''}${a}° hue`), angles.indexOf(0));
     const [a, b] = [build(angles, 1, [0.45, 0.22, -0.12]), build(angles, -1, [0.45, 0.22, -0.12])];
     const ra = bestPair(a).r >= 4.5, rb = bestPair(b).r >= 4.5;
     const hexes = ra && rb ? (strength(a) >= strength(b) ? a : b) : ra ? a : rb ? b
@@ -219,20 +267,20 @@ function renderGenerate() {
   const mi = Ls.reduce((b, L, i) => Math.abs(L - base.L) < Math.abs(Ls[b] - base.L) ? i : b, 0);
   mono[mi] = state.hex;
   list.push(make('Monochromatic', 'One hue in four lightness steps.', mono, Ls.map((L, i) => i === mi ? 'Your color' : `Lightness ${Math.round(L * 100)}%`), mi));
-  $('harmonies').innerHTML = list.map((p, k) => card({ ...p, k })).join('');
+  setList($('harmonies'), [snap, readable, state.art, state.ratio].join('|'), list.map((p, k) => card({ ...p, k })).join(''));
 
   // Tonal scale
   $('scale').innerHTML = tonalScale(state.hex).map(s => `<button class="step${s.closest ? ' you' : ''}" data-hex="${s.hex}" style="background:${s.hex};color:${textOn(s.hex)}">
-    <b>${s.step}</b><span>${s.hex}</span>${s.closest ? '<i>near your color</i>' : ''}</button>`).join('');
+    <b>${s.step}</b><span>${s.hex}</span></button>`).join('');
 }
 function tonalScale(hex) {
   const base = toOklch(hex);
   const steps = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900];
   const Ls = [0.97, 0.93, 0.86, 0.78, 0.69, 0.6, 0.51, 0.42, 0.33, 0.24];
   const ci = Ls.reduce((b, L, i) => Math.abs(L - base.L) < Math.abs(Ls[b] - base.L) ? i : b, 0);
-  return Ls.map((L, i) => ({ step: steps[i], closest: i === ci, hex: fromOklch(L, base.C * Math.max(0.15, 1 - Math.abs(L - base.L) * 1.2), base.h) }));
+  return Ls.map((L, i) => ({ step: steps[i], closest: i === ci, hex: i === ci ? hex : fromOklch(L, base.C * Math.max(0.15, 1 - Math.abs(L - base.L) * 1.2), base.h) }));
 }
-$('snap').onchange = renderGenerate;
+$('snap').onchange = $('gReadable').onchange = renderGenerate;
 $('copyScale').onclick = () => {
   const slug = slugify(state.selected.name);
   copy(`:root {\n${tonalScale(state.hex).map(s => `  --${slug}-${s.step}: ${s.hex};`).join('\n')}\n}`, state.hex, 'Copied tonal scale');
@@ -249,7 +297,7 @@ const TIMELINE = [
   [2006, 'Ou & Luo', 'Harmony experiments', 'ch-order'], [2009, 'Machado et al.', 'Color-blindness model', 'ch-cvd'],
   [2020, 'Ottosson', 'Oklab / OKLCH', 'ch-space'], [2023, 'W3C', 'WCAG 2.2', 'ch-wcag'],
 ];
-$('timeline').innerHTML = TIMELINE.map(([y, who, what, ch], i) => `<li><button data-goto="${ch}"><i style="--c:${fromOklch(0.68, 0.14, 20 + i * 22)}"></i><b>${y}</b><span>${who}</span><small>${what}</small></button></li>`).join('');
+$('timeline').innerHTML = TIMELINE.map(([y, who, what, ch], i) => `<li><button data-goto="${ch}" title="${who}: ${what}"><i style="--c:${fromOklch(0.68, 0.14, 20 + i * 22)}"></i><b>${y}</b><span>${who}</span><small>${what}</small></button></li>`).join('');
 
 const TONES = [
   ['Light', '明', 'Bright colors of the same strength.'],
@@ -265,7 +313,7 @@ $('toneCards').innerHTML = TONES.map(([t, kanji, desc]) => {
     <div class="txt"><b>${kanji}</b><span>${t}</span><small>${ns.length}</small></div></a>`;
 }).join('');
 // Clicking a tone card opens Browse with that tone
-$('toneCards').onclick = e => { const a = e.target.closest('[data-tone]'); if (a) { $('bTone').value = a.dataset.tone; state.browseLimit = 36; } };
+$('toneCards').onclick = e => { const a = e.target.closest('[data-tone]'); if (a) { ['bSearch', 'bSize', 'bFamily', 'bTemp'].forEach(id => $(id).value = ''); $('bReadable').checked = false; $('bTone').value = a.dataset.tone; state.browseLimit = 36; } };
 
 const WHEEL = { Complementary: [0, 180], Analogous: [-30, 0, 30], 'Split complementary': [0, 150, 210], Triadic: [0, 120, 240], Square: [0, 90, 180, 270] };
 let wheelKind = 'Triadic';
@@ -281,7 +329,7 @@ function renderGuide() {
   // Three numbers
   const bar = (label, value, max, text) => `<div class="meter"><span>${label}</span><div><i style="width:${Math.min(100, value / max * 100)}%"></i></div><b>${text}</b></div>`;
   $('demoHvc').innerHTML = `<div class="demo-row"><div class="swatch-lg" style="background:${hex}"></div><div class="meters">
-    ${bar('Hue', lch.h, 360, `${Math.round(lch.h)}°`)}${bar('Lightness', lch.L, 100, Math.round(lch.L))}${bar('Chroma', lch.C, 130, Math.round(lch.C))}
+    ${lch.C < GRAY ? bar('Hue', 0, 360, '—') : bar('Hue', lch.h, 360, `${Math.round(lch.h)}°`)}${bar('Lightness', lch.L, 100, Math.round(lch.L))}${bar('Chroma', lch.C, 130, Math.round(lch.C))}
     <p class="tag-line"><span>${tone(lch)}</span><span>${temp(lch)}</span></p></div></div>`;
 
   // Albers: the same color on two grounds
@@ -311,13 +359,11 @@ function renderGuide() {
 
   // Color wheel with the harmony angles of your color
   const ring = Array.from({ length: 24 }, (_, i) => fromOklch(0.72, 0.13, i * 15)).join(',');
-  const angles = WHEEL[wheelKind];
-  const dots = angles.map(a => { const h = a === 0 ? hex : fromOklch(ok.L, ok.C, ok.h + a); return { a, h }; });
   $('demoWheel').innerHTML = `<div class="wheel-wrap"><div class="wheel" style="--ring:conic-gradient(from 90deg, ${ring}, ${ring.split(',')[0]})">
-      ${dots.map(d => `<span class="wdot" style="--a:${ok.h + d.a}deg;background:${d.h}" title="${d.a === 0 ? 'Your color' : d.a + '°'}"></span>`).join('')}
-      <div class="hub" style="background:${hex}"></div></div>
-    <div class="wheel-side"><div class="seg wheel-kinds">${Object.keys(WHEEL).map(k => `<button data-wheel="${k}" class="${k === wheelKind ? 'on' : ''}">${k}</button>`).join('')}</div>
-      <div class="pair big">${dots.map(d => `<i style="background:${d.h}"></i>`).join('')}</div></div></div>`;
+      ${'<span class="wdot"></span>'.repeat(4)}<div class="hub" style="background:${hex}"></div></div>
+    <div class="wheel-side"><div class="seg wheel-kinds">${Object.keys(WHEEL).map(k => `<button data-wheel="${k}">${k}</button>`).join('')}</div>
+      <div class="pair big"></div></div></div>`;
+  updateWheel();
 
   // Tones of your hue with PCCS-style names
   const fullC = Math.max(ok.C, 0.12);
@@ -343,7 +389,21 @@ function renderGuide() {
   const types = [['normal', 'Typical'], ['protanopia', 'Protan'], ['deuteranopia', 'Deutan'], ['tritanopia', 'Tritan'], ['achromatopsia', 'No color']];
   $('demoCvd').innerHTML = `<div class="cvd">${types.map(([t, label]) => `<div><div class="trio">${[hex, comp, tri].map(h => `<span style="background:${simulate(h, t)}"></span>`).join('')}</div><small>${label}</small></div>`).join('')}</div>`;
 }
-$('demoWheel').onclick = e => { const b = e.target.closest('[data-wheel]'); if (b) { wheelKind = b.dataset.wheel; renderGuide(); } };
+// Moves the existing dots, so they spring to their new angles
+function updateWheel() {
+  const ok = toOklch(state.hex), angles = WHEEL[wheelKind];
+  const hexes = angles.map(a => a === 0 ? state.hex : fromOklch(ok.L, ok.C, ok.h + a));
+  $$('#demoWheel .wdot').forEach((d, i) => {
+    const a = angles[i] ?? 0;
+    d.style.setProperty('--a', `${ok.h + a}deg`);
+    d.style.background = hexes[i] || state.hex;
+    d.style.opacity = i < angles.length ? 1 : 0;
+    d.title = a === 0 ? 'Your color' : `${a}°`;
+  });
+  $$('#demoWheel [data-wheel]').forEach(b => { b.classList.toggle('on', b.dataset.wheel === wheelKind); b.setAttribute('aria-pressed', b.dataset.wheel === wheelKind); });
+  document.querySelector('#demoWheel .pair').innerHTML = hexes.map(h => `<i style="background:${h}"></i>`).join('');
+}
+$('demoWheel').onclick = e => { const b = e.target.closest('[data-wheel]'); if (b) { wheelKind = b.dataset.wheel; updateWheel(); } };
 
 // ---------- Preview and export ----------
 const modal = $('modal');
@@ -406,7 +466,7 @@ function renderPreview() {
 const slugify = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'color';
 function slugs(names) {
   const seen = {};
-  return names.map(n => { const s = slugify(n); seen[s] = (seen[s] || 0) + 1; return seen[s] > 1 ? `${s}-${seen[s]}` : s; });
+  return names.map(n => { const s = slugify(n.replace(/^\+/, 'plus ').replace(/^-/, 'minus ')); seen[s] = (seen[s] || 0) + 1; return seen[s] > 1 ? `${s}-${seen[s]}` : s; });
 }
 let fmt = 'css';
 function renderExport() {
@@ -424,7 +484,10 @@ $$('[data-fmt]').forEach(b => b.onclick = () => { fmt = b.dataset.fmt; renderExp
 $('mVision').onchange = $('mDark').onchange = renderPreview;
 $('mCopy').onclick = () => copy($('mCode').textContent, current.hexes[0], 'Copied code');
 $('mClose').onclick = () => modal.close();
-modal.onclick = e => { if (e.target === modal) modal.close(); };
+modal.onclick = e => {
+  const r = modal.getBoundingClientRect();
+  if (e.target === modal && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) modal.close();
+};
 
 // ---------- Image colors (the image never leaves the browser) ----------
 function readImage(file) {
@@ -438,16 +501,17 @@ function readImage(file) {
     const d = ctx.getImageData(0, 0, cv.width, cv.height).data, px = [];
     for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) px.push([d[i], d[i + 1], d[i + 2]]);
     URL.revokeObjectURL(img.src);
-    if (!px.length) return;
+    if (!px.length) return toast('This image has no visible colors');
     const colors = dominantColors(px, 6);
     $('imageColors').hidden = false;
     $('imageColors').innerHTML = `<img src="${cv.toDataURL()}" alt="Your image"><div>${colors.map(c =>
       `<button data-pick="${c.hex}" title="${c.hex} · ${Math.round(c.share * 100)}% of the image" style="background:${c.hex}"></button>`).join('')}</div><small>Click a color to use it</small>`;
     setColor(colors[0].hex);
   };
+  img.onerror = () => { URL.revokeObjectURL(img.src); toast('Could not read this image'); };
   img.src = URL.createObjectURL(file);
 }
-$('imageFile').onchange = e => readImage(e.target.files[0]);
+$('imageFile').onchange = e => { readImage(e.target.files[0]); e.target.value = ''; };
 $('drop').ondragover = e => { e.preventDefault(); $('drop').classList.add('over'); };
 $('drop').ondragleave = () => $('drop').classList.remove('over');
 $('drop').ondrop = e => { e.preventDefault(); $('drop').classList.remove('over'); readImage(e.dataTransfer.files[0]); };
@@ -459,7 +523,7 @@ function toast(text, hex) {
   t.classList.add('show'); clearTimeout(t.timer);
   t.timer = setTimeout(() => t.classList.remove('show'), 1400);
 }
-function copy(text, hex, message) { navigator.clipboard.writeText(text).then(() => toast(message || `Copied ${text}`, hex)); }
+function copy(text, hex, message) { navigator.clipboard.writeText(text).then(() => toast(message || `Copied ${text}`, hex), () => toast('Copy failed. Your browser blocked the clipboard.')); }
 
 document.addEventListener('click', e => {
   const t = e.target;
@@ -467,7 +531,7 @@ document.addEventListener('click', e => {
   if (goto) {
     e.preventDefault();
     if (state.page !== 'guide') location.hash = 'guide';
-    setTimeout(() => { const el = $(goto.dataset.goto); if (el.tagName === 'DETAILS') el.open = true; el.scrollIntoView({ behavior: 'smooth' }); }, 50);
+    setTimeout(() => { const el = $(goto.dataset.goto); if (el.tagName === 'DETAILS') el.open = true; el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, 50);
     return;
   }
   const pick = t.closest('[data-pick]');
@@ -477,13 +541,13 @@ document.addEventListener('click', e => {
   const act = t.closest('[data-act]');
   if (act) {
     const c = act.closest('.combo');
-    const p = { hexes: c.dataset.hexes.split(','), names: c.dataset.names.split('|'), title: c.dataset.title, why: c.dataset.why };
+    const p = { hexes: c.dataset.hexes.split(','), names: JSON.parse(c.dataset.names), title: c.dataset.title, why: c.dataset.why };
     return act.dataset.act === 'copy' ? copy(p.hexes.join(', '), p.hexes[0]) : openModal(p, act.dataset.act);
   }
   const art = t.closest('[data-art]');
   if (art) {
     state.art = art.dataset.art;
-    $$('[data-art]').forEach(b => b.classList.toggle('on', b.dataset.art === state.art));
+    $$('[data-art]').forEach(b => { b.classList.toggle('on', b.dataset.art === state.art); b.setAttribute('aria-pressed', b.dataset.art === state.art); });
     renderPage();
   }
 });
@@ -497,8 +561,8 @@ $('hex').oninput = e => {
 $('hex').onblur = () => { $('hex').value = state.hex; };
 $('random').onclick = () => { const c = COLORS[Math.floor(Math.random() * COLORS.length)]; setColor(c.hex, c); };
 // R picks a random Wada color, unless the user is typing
-document.addEventListener('keydown', e => { if (e.key.toLowerCase() === 'r' && !e.metaKey && !e.ctrlKey && !e.target.closest('input, select, textarea') && !modal.open) $('random').click(); });
-$('share').onclick = () => copy(location.href, state.hex, 'Link copied');
+document.addEventListener('keydown', e => { if (e.key?.toLowerCase() === 'r' && !e.metaKey && !e.ctrlKey && !e.altKey && e.target === document.body && !modal.open) $('random').click(); });
+$('share').onclick = () => copy(location.origin + shareUrl(), state.hex, 'Link copied');
 
 // ---------- Start ----------
 // Color from ?c=, or from an old link like #c0504d

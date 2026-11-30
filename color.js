@@ -2,7 +2,7 @@
 
 // ---------- sRGB ----------
 function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
-function rgbToHex(rgb) { return '#' + rgb.map(v => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join(''); }
+function rgbToHex(rgb) { return '#' + rgb.map(v => Math.round(Math.min(255, Math.max(0, v || 0))).toString(16).padStart(2, '0')).join(''); }
 const toLinear = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
 const fromLinear = v => 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
 const linearRgb = hex => hexToRgb(hex).map(toLinear);
@@ -88,6 +88,7 @@ function simulate(hex, type) {
 
 // ---------- Dominant colors of an image (k-means in Lab) ----------
 function dominantColors(pixels, k = 6) {
+  if (!pixels.length) return [];
   // pixels: array of [r, g, b]
   const pts = pixels.map(p => ({ rgb: p, lab: rgbToLab(p) }));
   let centers = [];
