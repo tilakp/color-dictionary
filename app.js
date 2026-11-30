@@ -751,14 +751,15 @@ function rolesOn(bg, hexes) {
 // Picking a new color goes back to the suggestion for that color.
 let picked = null;
 const design = { format: 'slides', theme: 'light', font: '', vision: 'normal' };
-const FORMAT_FONT = { slides: 'slides:0', poster: 'edit:0', site: 'ui:0' };
-const FORMATS = [['slides', 'Slides', '4-slide deck'], ['poster', 'Poster', '3 layouts'], ['site', 'Website', 'Landing page']];
+const FORMAT_FONT = { slides: 'slides:0', poster: 'edit:0', site: 'ui:0', clothes: 'edit:1' };
+const FORMATS = [['slides', 'Slides', '4-slide deck'], ['poster', 'Poster', '3 layouts'], ['site', 'Website', 'Landing page'], ['clothes', 'Clothes', '3 outfits']];
 // A small picture of each format, drawn in the palette colors
 function formatIcon(f, hexes) {
   const [a, b = a, c = b] = hexes;
   const shape = {
     slides: `<rect x="2" y="8" width="44" height="26" rx="3" fill="${a}"/><rect x="8" y="15" width="18" height="4" rx="1" fill="${c}"/><rect x="8" y="22" width="12" height="3" rx="1" fill="${c}"/><rect x="32" y="8" width="14" height="26" fill="${b}"/>`,
     poster: `<rect x="11" y="2" width="26" height="38" rx="3" fill="${a}"/><circle cx="29" cy="14" r="8" fill="${b}"/><rect x="15" y="27" width="16" height="4" rx="1" fill="${c}"/><rect x="15" y="33" width="10" height="3" rx="1" fill="${c}"/>`,
+    clothes: `<path d="M16 6 L24 9 L32 6 L44 14 L39 22 L35 19 L35 38 L13 38 L13 19 L9 22 L4 14 Z" fill="${a}"/><path d="M19 7 L24 13 L29 7" fill="none" stroke="${c}" stroke-width="2.5"/><rect x="13" y="30" width="22" height="3" fill="${b}"/>`,
     site: `<rect x="2" y="6" width="44" height="30" rx="3" fill="${a}"/><rect x="2" y="6" width="44" height="6" rx="3" fill="${b}"/><rect x="8" y="17" width="16" height="4" rx="1" fill="${c}"/><rect x="8" y="25" width="10" height="5" rx="2" fill="${b}"/><rect x="30" y="17" width="11" height="13" rx="2" fill="${c}"/>`,
   }[f];
   return `<svg viewBox="0 0 48 42" aria-hidden="true">${shape}</svg>`;
@@ -824,14 +825,63 @@ function postersHtml(r, s, [h, b], hexes) {
       ${others.map((x, i) => `<i style="background:${s(x)};flex:${others.length - i}"></i>`).join('')}</div>
   </div>`;
 }
+// Three outfits. Main piece = background color of the theme (about 60%), second piece = text color
+// (about 30%), accent = accent color (about 10%), as in Wada's advice on proportions.
+// Heads and hands are a neutral gray, so the figures have no skin color.
+const SKIN = '#d6cfc3', LINE = 'rgba(0,0,0,.14)';
+function outfitSvg(kind, r, s) {
+  const m = s(r.bg), sec = s(r.text), acc = s(r.accent), ext = s(r.surface);
+  const st = `stroke="${LINE}" stroke-width=".8" stroke-linejoin="round"`;
+  const head = `<circle cx="50" cy="15" r="8.5" fill="${SKIN}"/><rect x="47" y="22" width="6" height="6" fill="${SKIN}"/>`;
+  const fig = {
+    everyday: `${head}
+      <rect x="40" y="128" width="8" height="8" fill="${SKIN}"/><rect x="52" y="128" width="8" height="8" fill="${SKIN}"/>
+      <path d="M29 72 L71 72 L69 130 L55 130 L50 90 L45 130 L31 130 Z" fill="${sec}" ${st}/>
+      <path d="M31 28 Q50 24 69 28 L73 76 L27 76 Z" fill="${m}" ${st}/>
+      <path d="M31 28 L19 66 L26 68 L35 42 Z M69 28 L81 66 L74 68 L65 42 Z" fill="${m}" ${st}/>
+      <path d="M44 27 L50 36 L56 27" fill="none" stroke="${ext}" stroke-width="2"/>
+      <circle cx="22.5" cy="70" r="3.5" fill="${SKIN}"/><circle cx="77.5" cy="70" r="3.5" fill="${SKIN}"/>
+      <path d="M79 60 Q84 49 89 60" fill="none" stroke="${acc}" stroke-width="1.6"/><rect x="76" y="60" width="16" height="17" rx="2.5" fill="${acc}" ${st}/>
+      <rect x="29" y="134" width="18" height="6" rx="3" fill="${acc}" ${st}/><rect x="53" y="134" width="18" height="6" rx="3" fill="${acc}" ${st}/>`,
+    kimono: `${head}
+      <path d="M30 28 Q50 24 70 28 L73 140 L27 140 Z" fill="${m}" ${st}/>
+      <path d="M30 28 L12 40 L14 92 L31 92 Z M70 28 L88 40 L86 92 L69 92 Z" fill="${m}" ${st}/>
+      <circle cx="20" cy="58" r="2.2" fill="${ext}"/><circle cx="25" cy="74" r="2.2" fill="${ext}"/><circle cx="80" cy="58" r="2.2" fill="${ext}"/><circle cx="75" cy="74" r="2.2" fill="${ext}"/>
+      <path d="M42 27 L50 50 L58 27 L54 27 L50 41 L46 27 Z" fill="${sec}" ${st}/>
+      <rect x="28" y="60" width="44" height="15" fill="${acc}" ${st}/><line x1="28" y1="67.5" x2="72" y2="67.5" stroke="${sec}" stroke-width="1.6"/>
+      <rect x="27" y="134" width="46" height="6" fill="${sec}" ${st}/>
+      <rect x="38" y="141" width="10" height="4" rx="2" fill="${acc}"/><rect x="52" y="141" width="10" height="4" rx="2" fill="${acc}"/>`,
+    jacket: `${head}
+      <rect x="40" y="116" width="6" height="20" fill="${SKIN}"/><rect x="54" y="116" width="6" height="20" fill="${SKIN}"/>
+      <path d="M37 30 L63 30 L74 118 L26 118 Z" fill="${sec}" ${st}/>
+      <path d="M30 29 Q38 26 45 28 L43 82 L27 82 Z M70 29 Q62 26 55 28 L57 82 L73 82 Z" fill="${m}" ${st}/>
+      <path d="M30 29 L21 76 L28 77 L34 44 Z M70 29 L79 76 L72 77 L66 44 Z" fill="${m}" ${st}/>
+      <circle cx="24.5" cy="80" r="3.5" fill="${SKIN}"/><circle cx="75.5" cy="80" r="3.5" fill="${SKIN}"/>
+      <path d="M43 25 L57 25 L55 33 L53 60 L47 60 L45 33 Z" fill="${acc}" ${st}/>
+      <rect x="37" y="134" width="11" height="6" rx="3" fill="${ext}" ${st}/><rect x="52" y="134" width="11" height="6" rx="3" fill="${ext}" ${st}/>`,
+  }[kind];
+  return `<svg viewBox="0 0 100 148" role="img" aria-label="${kind} outfit">${fig}</svg>`;
+}
+const OUTFITS = [['everyday', 'Everyday'], ['kimono', 'Kimono'], ['jacket', 'Jacket and dress']];
+function clothesHtml(r, s, [h]) {
+  return `<div class="posters">${OUTFITS.map(([k, name], i) => `<figure class="outfit" style="--hf:${esc(stack(h))};--hw:${headWeight(h)}">
+    ${outfitSvg(k, r, s)}<figcaption><small>Look ${String(i + 1).padStart(2, '0')}</small>${name}</figcaption></figure>`).join('')}</div>`;
+}
+// Main piece, second piece and accent, with Wada's proportions
+function proportionsHtml(r, s) {
+  const parts = [['Main piece', r.bg, 60], ['Second piece', r.text, 30], ['Accent', r.accent, 10]];
+  return `<div class="prop">${parts.map(([n, h, w]) => `<div style="flex:${w};background:${s(h)};color:${textOn(s(h))}"><b>${w}%</b><span>${n} · ${h}</span></div>`).join('')}</div>`;
+}
 // A small preview of one theme, for the option buttons
 function thumbHtml(format, r, fonts, hexes) {
   const id = x => x, vars = `--hf:${esc(stack(fonts[0]))};--bf:${esc(stack(fonts[1]))};--hw:${headWeight(fonts[0])}`;
   if (format === 'slides') return `<div style="${vars}">${titleSlide(r, id, hexes, 'Colors')}</div>`;
+  if (format === 'clothes') return `<div class="outfit mini">${outfitSvg('everyday', r, id)}</div>`;
   if (format === 'poster') return `<div class="poster-lg p-sun mini" style="background:${r.bg};color:${r.text};${vars}"><i class="sun" style="background:${r.accent}"></i><h4>Spring</h4></div>`;
   return `<div class="mini-site" style="background:${r.bg};color:${r.text};${vars}"><i style="background:${r.surface}"></i><h4>The spring collection</h4><b style="background:${r.accent};color:${r.accentText}">Shop now</b></div>`;
 }
 function designChecks(format, r) {
+  if (format === 'clothes') return [];
   if (format === 'slides') return SLIDE_CHECKS(r);
   if (format === 'poster') return [
     ['Text on poster', r.text, r.bg, 4.5, 'text'],
@@ -880,18 +930,26 @@ function renderDesign() {
   if (!themes.some(([t]) => t === design.theme)) design.theme = themes[0][0];
   const r = themeRoles(p.hexes, design.theme);
   $('dOptions').innerHTML = themes.map(([t, label]) => {
-    const ok = readableAll(designChecks(design.format, themeRoles(p.hexes, t)));
-    return `<button class="option${t === design.theme ? ' on' : ''}" data-theme="${t}" aria-pressed="${t === design.theme}" aria-label="${label} option, ${ok ? 'text is readable' : 'some text is hard to read'}">
+    const ok = readableAll(designChecks(design.format, themeRoles(p.hexes, t))), clothes = design.format === 'clothes';
+    const badge = clothes ? `<small>${{ light: 'Light main piece', dark: 'Dark main piece', color: 'Strong main piece' }[t]}</small>`
+      : `<small class="${ok ? 'pass' : 'failc'}">${ok ? '✓ Readable' : '✕ Text hard to read'}</small>`;
+    return `<button class="option${t === design.theme ? ' on' : ''}" data-theme="${t}" aria-pressed="${t === design.theme}" aria-label="${label} option, ${clothes ? `${t} main piece` : ok ? 'text is readable' : 'some text is hard to read'}">
       <div class="thumb" aria-hidden="true">${thumbHtml(design.format, themeRoles(p.hexes, t), fonts, p.hexes)}</div>
-      <span><b>${label}</b><small class="${ok ? 'pass' : 'failc'}">${ok ? '✓ Readable' : '✕ Text hard to read'}</small></span></button>`;
+      <span><b>${label}</b>${badge}</span></button>`;
   }).join('');
   // Canvas
   $('dCanvas').className = 'canvas c-' + design.format;
   $('dCanvas').innerHTML = design.format === 'slides' ? slidesHtml(r, s, fonts, p.hexes)
-    : design.format === 'poster' ? postersHtml(r, s, fonts, p.hexes) : siteHtml(r, s, fonts, p.hexes);
+    : design.format === 'poster' ? postersHtml(r, s, fonts, p.hexes)
+    : design.format === 'clothes' ? clothesHtml(r, s, fonts) : siteHtml(r, s, fonts, p.hexes);
   let minD = Infinity;
   const sim = p.hexes.map(h => toLab(s(h)));
   for (let i = 0; i < sim.length; i++) for (let j = i + 1; j < sim.length; j++) minD = Math.min(minD, dist(sim[i], sim[j]));
+  const visionNote = design.vision === 'normal' ? '' : minD < 12 ? ' For this vision type, two palette colors look almost the same.' : ' For this vision type, all palette colors stay easy to tell apart.';
+  if (design.format === 'clothes') {
+    $('dChecks').innerHTML = proportionsHtml(r, s) + `<p class="note">Wear about 60% of the main color, 30% of the second and 10% of the accent. Wada wrote that a color on a large area looks lighter and weaker than in a small swatch, and that Similar · Mixed palettes are the safest for clothes.${visionNote}</p>`;
+    return;
+  }
   $('dChecks').innerHTML = checksTable(designChecks(design.format, r))
     + `<p class="note">Contrast follows WCAG 2.2 and uses the true colors. Shapes that only decorate do not need contrast.${design.format === 'slides' ? ' Projectors make colors paler, so aim higher than 4.5:1 for slide text. Sizes follow 36pt titles and 24pt text on a 16:9 slide.' : ''}${design.vision === 'normal' ? '' : minD < 12 ? ' For this vision type, two palette colors look almost the same. Do not use color alone to show meaning.' : ' For this vision type, all palette colors stay easy to tell apart.'}</p>`;
 }
