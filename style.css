@@ -110,6 +110,29 @@ body:not(.p-find) .hero::before { width: 260px; height: 260px; top: -30%; }
 main { max-width: 1160px; margin: 0 auto; padding: 0 28px; }
 section { margin: 32px 0 64px; }
 
+/* ---------- About the book ---------- */
+.about { margin-top: 18px; }
+.about summary { font-size: 15px; }
+.about-card { display: flex; gap: 18px; align-items: flex-start; margin-top: 14px; padding: 18px; background: var(--card); border-radius: var(--radius); max-width: 34em; box-shadow: 0 14px 30px -22px rgba(0,0,0,.35); }
+.about-card p { margin: 0 0 8px; font-size: 14px; color: var(--ink-2); }
+.about-card p:last-child { margin: 0; }
+.book { display: flex; gap: 2px; flex: none; height: 74px; align-items: flex-end; }
+.book i { width: 10px; height: 100%; border-radius: 2px; background: #2a3a5c; box-shadow: inset 0 -10px 0 #c9a54a; }
+.book i:nth-child(2) { height: 96%; } .book i:nth-child(4) { height: 98%; } .book i:nth-child(6) { height: 94%; }
+
+/* ---------- First visit steps ---------- */
+.intro { margin: 0 0 8px; padding: 14px 52px 14px 14px; background: var(--card); border-radius: var(--radius); position: relative; box-shadow: 0 14px 30px -24px rgba(0,0,0,.35); }
+.intro ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; counter-reset: step; }
+.intro li { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; }
+.intro li i { grid-row: span 2; width: 40px; height: 40px; border-radius: 12px; }
+.intro .i-pick { background: radial-gradient(circle at 50% 50%, var(--accent) 0 13px, transparent 14px), var(--soft); }
+.intro .i-pal { background: linear-gradient(90deg, #c19f2c 0 33%, #71502f 33% 66%, var(--accent) 66%); }
+.intro .i-take { background: var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z' fill='%23d23f3f'/%3E%3C/svg%3E") center / 22px no-repeat; }
+.intro li b { font-size: 14px; }
+.intro li b::before { counter-increment: step; content: counter(step) ". "; color: var(--muted); font-weight: 500; }
+.intro li span { font-size: 13px; color: var(--muted); }
+#introClose { position: absolute; top: 10px; right: 10px; border: 0; background: var(--soft); width: 30px; height: 30px; border-radius: 50%; }
+
 /* ---------- Nearest matches ---------- */
 .matches { display: flex; gap: 10px; flex-wrap: wrap; }
 .match {
@@ -200,12 +223,13 @@ select { font: inherit; font-size: 14px; padding: 7px 12px; border-radius: 999px
 .mtools button:hover { transform: scale(1.1); }
 .mtools svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .mactions { display: flex; gap: 10px; }
-.meta { display: flex; align-items: center; gap: 10px; padding: 12px 14px; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 12px 14px; }
+.meta-row { flex-basis: 100%; display: flex; }
 .pattern { font: 500 14px var(--sans); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: help; }
 .aa-pill { display: inline-flex; align-items: center; gap: 6px; font: 600 11px var(--sans); color: #1f6f43; cursor: help; white-space: nowrap; }
 .aa-pill b { font: 600 12px/1 var(--sans); padding: 5px 6px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.1); }
 .aa-pill.fail { color: #a4342a; }
-.num { font: 12px var(--mono); color: var(--muted); }
+.num { font: 12px var(--mono); color: var(--muted); cursor: help; white-space: nowrap; }
 .empty { grid-column: 1 / -1; color: var(--muted); padding: 40px; text-align: center; border: 2px dashed var(--line); border-radius: var(--radius); }
 
 /* Poster view */
@@ -387,6 +411,7 @@ dialog::backdrop { background: rgba(29,27,24,.55); backdrop-filter: blur(3px); }
 
 /* ---------- Small screens ---------- */
 @media (max-width: 900px) {
+  .intro ol { grid-template-columns: 1fr; }
   .hero { grid-template-columns: 1fr; padding-top: 36px; gap: 28px; }
   .chapter { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .chapter:nth-of-type(even) .ch-text { order: 0; }

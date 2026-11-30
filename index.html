@@ -13,7 +13,7 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<nav class="spine" id="spine" aria-label="All 159 colors in Wada's dictionary"></nav>
+<nav class="spine" id="spine" aria-label="All 159 colors in Wada's book. Choose one to use it."></nav>
 
 <div class="topbar">
   <a class="brand" href="#find"><i></i>Color Combinations</a>
@@ -28,9 +28,19 @@
 
 <header class="hero" id="hero">
   <div class="hero-text">
-    <p class="kicker">Wada · Itten · Albers · WCAG</p>
+    <p class="kicker">Sanzo Wada · 1933</p>
     <h1>Start with one color.<br><em>Leave with a palette.</em></h1>
-    <p class="lede">Palettes from a 1933 Japanese color dictionary, color-wheel harmonies and a visual guide.</p>
+    <p class="lede">Palettes from Sanzo Wada's <i>A Dictionary of Color Combinations</i>, plus color-wheel harmonies and a visual guide.</p>
+    <details class="about">
+      <summary>About the book</summary>
+      <div class="about-card">
+        <div class="book" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div>
+        <p><b>Sanzo Wada</b> (1883–1967) was a Japanese painter and color researcher. His <i>配色総鑑</i> (1933–34) shows <b>348 palettes</b> of 2, 3 or 4 colors, made from <b>159 colors</b>. It is reprinted today as <i>A Dictionary of Color Combinations</i>.</p>
+        <p>"No. 160" on a card is Wada's palette number. The strip at the top of the page holds all 159 colors.</p>
+        </div>
+      </div>
+    </details>
   </div>
   <div class="hero-pick" id="drop">
     <label class="orb" title="Choose a color">
@@ -53,8 +63,16 @@
 
 <!-- ============ FIND ============ -->
 <div data-page="find">
+  <div class="intro" id="intro" hidden>
+    <ol>
+    <li><i class="i-pick"></i><b>Pick a color</b><span>Tap the circle, type a hex code or use an image</span></li>
+    <li><i class="i-pal"></i><b>Get palettes</b><span>From Wada's book, or new harmonies</span></li>
+    <li><i class="i-take"></i><b>Take them with you</b><span>Save the ones you like, preview them, export to code or Figma</span></li>
+    </ol>
+    <button id="introClose" aria-label="Hide these steps" title="Hide these steps">✕</button>
+  </div>
   <section>
-    <h2 class="label">Closest colors in Wada's dictionary</h2>
+    <h2 class="label">Closest colors in Wada's book</h2>
     <div class="matches" id="matches"></div>
   </section>
   <section>
@@ -81,7 +99,7 @@
   <section>
     <div class="combo-head">
       <div>
-        <p class="kicker">Wada · 配色総鑑 · 1933</p>
+        <p class="kicker">From Wada's book · 1933</p>
         <h2 class="title" id="browseTitle">All 348 palettes</h2>
       </div>
       <div class="controls">
@@ -95,8 +113,8 @@
     <div class="filters">
       <input type="search" id="bSearch" placeholder="Search color names" aria-label="Search color names">
       <select id="bSize" aria-label="Number of colors"><option value="">Any size</option><option value="2">2 colors</option><option value="3">3 colors</option><option value="4">4 colors</option></select>
-      <select id="bFamily" aria-label="Wada family"><option value="">Any family</option><option>Similar</option><option>Contrasting</option></select>
-      <select id="bTone" aria-label="Wada tone"><option value="">Any tone</option><option>Light</option><option>Dark</option><option>Pale</option><option>Rich/Deep</option><option>Pan</option></select>
+      <select id="bFamily" aria-label="Similar or contrasting hues"><option value="">Similar or contrasting</option><option value="Similar">Similar hues</option><option value="Contrasting">Contrasting hues</option></select>
+      <select id="bTone" aria-label="Wada tone"><option value="">Any tone</option><option>Light</option><option>Dark</option><option>Pale</option><option>Deep</option><option>Mixed</option></select>
       <select id="bTemp" aria-label="Temperature"><option value="">Warm or cool</option><option>Warm</option><option>Cool</option><option>Warm + cool</option><option>Neutral</option></select>
       <select id="bSort" aria-label="Sort"><option value="near" selected>Near my color</option><option value="num">Book order</option><option value="contrast">Most contrast</option><option value="light">Lightest</option><option value="dark">Darkest</option></select>
       <label class="switch" title="Only palettes with a color pair of at least 4.5:1 (WCAG AA for body text)"><input type="checkbox" id="bReadable"><span></span>Readable</label>
@@ -111,7 +129,7 @@
   <section>
     <div class="combo-head">
       <div>
-        <p class="kicker">Color wheel · OKLCH</p>
+        <p class="kicker">Color-wheel harmonies</p>
         <h2 class="title" title="Classic color-wheel harmonies, as taught by Itten. Hue alone gives no contrast, so the other colors also get lighter or darker (Itten's light-dark contrast).">New palettes from your color</h2>
       </div>
       <div class="controls">
@@ -120,7 +138,7 @@
           <button data-art="poster" aria-pressed="false">Posters</button>
         </div>
         <label class="switch" title="Make the other colors lighter or darker, so each palette has a readable text pair"><input type="checkbox" id="gReadable"><span></span>Readable</label>
-        <label class="switch" title="Replace each generated color with the nearest color from Wada's dictionary"><input type="checkbox" id="snap"><span></span>Wada colors only</label>
+        <label class="switch" title="Replace each generated color with the nearest color from Wada's book"><input type="checkbox" id="snap"><span></span>Wada colors only</label>
       </div>
     </div>
     <div class="combos" id="harmonies"></div>
@@ -186,8 +204,8 @@
       <p class="tip"><b>Try it</b> Never use equal areas. Let one color lead, one support, one accent.</p>
       <details><summary>Read more</summary>
         <p><b>同色調 Similar:</b> harmony by gradual change, like a modulation in music. It means colors of one family, such as a sky blue coat over an ultramarine kimono with a green sash. <b>異色調 Contrasting:</b> harmony between colors of completely different quality. Wada calls it "truly difficult", but also more interesting.</p>
-        <p>He called the patterns "a standard and a pillar, but not something you must obey". He also wrote that a color on a large area looks lighter and weaker than in a small swatch, and that a Similar · Pan palette is the safest choice for clothes and rooms.</p>
-        <p>Wada did not label each palette. This site estimates the pattern: "Similar" if the colored swatches are within 60° of each other on the CIELAB hue wheel. Each color gets a tone from its lightness and chroma. If all tones are the same, the palette gets that tone. If not, it is "Pan".</p>
+        <p>He called the patterns "a standard and a pillar, but not something you must obey". He also wrote that a color on a large area looks lighter and weaker than in a small swatch, and that a Similar · Mixed palette (Wada's "Pan") is the safest choice for clothes and rooms.</p>
+        <p>Wada did not label each palette. This site estimates the pattern: "Similar" if the colored swatches are within 60° of each other on the CIELAB hue wheel. Each color gets a tone from its lightness and chroma. If all tones are the same, the palette gets that tone. If not, it is "Mixed", which Wada calls 汎 "Pan".</p>
       </details>
     </div>
     <div class="demo tones" id="toneCards"></div>
@@ -250,7 +268,7 @@
       <p class="kicker">PCCS 1964 · Kobayashi 1981</p>
       <h2 class="title">Tone sets the mood</h2>
       <p class="idea">One hue, many tones. Tone is lightness and strength together.</p>
-      <p class="tip"><b>Try it</b> One tone feels calm. Mixed tones feel lively, like Wada's Pan.</p>
+      <p class="tip"><b>Try it</b> One tone feels calm. Mixed tones feel lively, like Wada's Mixed (Pan) tone.</p>
       <details><summary>Read more</summary>
         <p>The Japan Color Research Institute, which Wada founded, made the Practical Color Co-ordinate System (PCCS) in 1964. Its main idea is tone, with names like pale, soft, vivid and dark. Colors of the same tone feel related even with different hues. Shigenobu Kobayashi found three axes of color mood: warm or cool, soft or hard, and clear or grayish. The demo uses PCCS-style names on your hue. The colors are approximations, not official PCCS values.</p>
       </details>

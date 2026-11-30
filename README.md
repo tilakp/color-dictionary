@@ -17,8 +17,8 @@ Pick one color. Get palettes from Sanzo Wada's *A Dictionary of Color Combinatio
 **Guide:** a timeline and 11 short chapters with live demos that use your color: Munsell and Ostwald, Wada's ten patterns, Chevreul and Albers, Itten's seven contrasts, Moon & Spencer and Ou & Luo, color-wheel harmonies, PCCS and Kobayashi, the 60-30-10 rule, CIELAB and OKLCH, WCAG 2.2 contrast, and color vision deficiency.
 
 **On every palette:**
-- Wada pattern label (Similar or Contrasting, in a Light, Dark, Pale, Rich/Deep or Pan tone). Wada did not label his palettes, so the site estimates it.
-- The best text pair and its WCAG 2.2 level
+- Wada pattern label in plain words (Similar or Contrasting, with a Light, Dark, Pale, Deep or Mixed tone; Wada calls Mixed "Pan"). Wada did not label his palettes, so the site estimates it. The tooltip explains the label.
+- Readability of the best text pair (Readable, Large text or Low contrast), with the WCAG 2.2 level in the tooltip, and Wada's palette number (No. 160)
 - **Preview in UI:** a sample website in the palette, with WCAG checks and simulations of protanopia, deuteranopia, tritanopia and achromatopsia
 - **Export:** CSS variables, Tailwind v4 `@theme`, W3C design tokens (JSON) or SVG, to copy or download
 - "Wada proportions" (unequal areas) and a poster view

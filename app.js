@@ -7,10 +7,10 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const GRAY = 7; // CIELAB chroma below this counts as a gray (no hue)
 function tone({ L, C }) {
   if (L < 38) return 'Dark';
-  if (C >= 45) return 'Rich/Deep';
+  if (C >= 45) return 'Deep';
   if (L >= 72 && C < 30) return 'Pale';
   if (L >= 60) return 'Light';
-  return C < 25 ? 'Pale' : 'Rich/Deep';
+  return C < 25 ? 'Pale' : 'Deep';
 }
 function temp({ C, h }) {
   if (C < GRAY) return 'neutral';
@@ -25,12 +25,16 @@ function analyse(hexes) {
   for (const a of chrom) for (const b of chrom) { const d = Math.abs(a.h - b.h); spread = Math.max(spread, Math.min(d, 360 - d)); }
   const family = spread <= 60 ? 'Similar' : 'Contrasting';
   const tones = p.map(tone);
-  const t = new Set(tones).size === 1 ? tones[0] : 'Pan';
+  const t = new Set(tones).size === 1 ? tones[0] : 'Mixed';
   const temps = new Set(p.map(temp).filter(x => x === 'warm' || x === 'cool'));
   const temperature = temps.size === 2 ? 'Warm + cool' : temps.size ? (temps.has('warm') ? 'Warm' : 'Cool') : 'Neutral';
   const hueText = chrom.length < 2 ? 'One hue with grays' : `Hues ${Math.round(spread)}° apart`;
   return { family, tone: t, pattern: `${family} · ${t}`, tones, temperature, why: `${hueText} · ${temperature.toLowerCase()}` };
 }
+
+const FAMILY_TEXT = { Similar: 'Similar: the hues are close on the color wheel.', Contrasting: 'Contrasting: the hues are far apart on the color wheel.' };
+const TONE_TEXT = { Light: 'Light: bright colors of the same strength.', Dark: 'Dark: all colors are dark.', Pale: 'Pale: soft, weak colors.', Deep: 'Deep: strong, intense colors.', Mixed: 'Mixed: light, dark, pale and deep colors together.' };
+const explainPattern = (family, t) => `${FAMILY_TEXT[family]} ${TONE_TEXT[t]} These are Wada's patterns, estimated by this site.`;
 
 // ---------- Data ----------
 COLORS.forEach(c => { c.lab = toLab(c.hex); c.lch = toLch(c.hex); });
@@ -144,7 +148,8 @@ function card(p) {
     .map(([a, label]) => `<button data-act="${a}" title="${label}" aria-label="${label}"${a === 'save' ? ` aria-pressed="${on}"` : ''}>${ICONS[a]}</button>`).join('');
   return `<article class="combo${on ? ' saved' : ''}" style="--i:${Math.min(p.k || 0, 12)}" data-num="${p.num || ''}" data-hexes="${p.hexes.join(',')}" data-names="${esc(JSON.stringify(p.names))}" data-title="${esc(p.title)}" data-why="${esc(p.why || '')}">
     <div class="art">${art}<div class="tools">${tools}</div></div>
-    <div class="meta"><span class="pattern" title="${esc(p.why || '')}">${esc(p.title)}</span>${contrastPill(p.hexes, p.names)}${p.num ? `<span class="num">${p.num}</span>` : ''}</div>
+    <div class="meta"><span class="pattern" title="${esc(p.explain || p.why || '')}">${esc(p.title)}</span>${p.num ? `<span class="num" title="Palette No. ${p.num} in Wada's book">No. ${p.num}</span>` : ''}
+      <div class="meta-row">${contrastPill(p.hexes, p.names)}</div></div>
   </article>`;
 }
 function wadaCard(n, k, useMine, markNear) {
@@ -154,15 +159,16 @@ function wadaCard(n, k, useMine, markNear) {
   const near = markNear ? cs.reduce((b, c, i) => dist(lab, c.lab) < dist(lab, cs[b].lab) ? i : b, 0) : -1;
   return card({ near,
     hexes: cs.map((c, i) => i === mine ? state.hex : c.hex), names: cs.map(c => c.name), mine,
-    title: info.pattern, num: n, why: `${info.why} · tones: ${info.tones.join(', ')}`, tones: info.tones, k,
+    title: info.pattern, num: n, why: `${info.why} · tones: ${info.tones.join(', ')}`, explain: explainPattern(info.family, info.tone), tones: info.tones, k,
   });
 }
 // Best text pair as a small "Aa" sample and its WCAG level. Details in the tooltip.
 function contrastPill(hexes, names) {
   const p = bestPair(hexes), lv = level(p.r), fail = lv === 'Fail';
-  const tip = fail ? `No color pair reaches 3:1 (best ${ratio1(p.r)}:1). Use black or white text.`
-    : `${names[p.fg]} on ${names[p.bg]}: ${ratio1(p.r)}:1, WCAG ${lv}`;
-  return `<span class="aa-pill${fail ? ' fail' : ''}" title="${esc(tip)}"><b style="background:${hexes[p.bg]};color:${hexes[p.fg]}">Aa</b>${fail ? 'Low' : lv === 'AA Large' ? 'Large' : lv}</span>`;
+  const tip = fail ? `Text in these colors is hard to read: the best pair is only ${ratio1(p.r)}:1. Use black or white text.`
+    : lv === 'AA Large' ? `${names[p.fg]} on ${names[p.bg]} (${ratio1(p.r)}:1) is readable only for large text, 24px or more (WCAG AA Large).`
+    : `${names[p.fg]} on ${names[p.bg]} (${ratio1(p.r)}:1) is readable for body text (WCAG ${lv}).`;
+  return `<span class="aa-pill${fail ? ' fail' : ''}" title="${esc(tip)}"><b style="background:${hexes[p.bg]};color:${hexes[p.fg]}">Aa</b>${fail ? 'Low contrast' : lv === 'AA Large' ? 'Large text' : 'Readable'}</span>`;
 }
 // A small poster in the palette's order of importance. The word uses the
 // palette color with the most contrast on the background, or black or white.
@@ -176,11 +182,12 @@ function poster(h) {
 }
 
 // ---------- Find ----------
+const closeness = d => d < 2 ? 'exact' : d < 5 ? 'very close' : d < 10 ? 'close' : d < 20 ? 'similar' : 'far';
 function renderFind() {
   $('matches').innerHTML = state.near.map(({ c, d }, i) => `
     <button class="match${c === state.selected ? ' on' : ''}" data-i="${i}" aria-pressed="${c === state.selected}">
       <span class="chip" style="background:${c.hex}"></span>
-      <span><b>${c.name}</b><small>${c.hex} · ${d < 2 ? 'exact' : 'Δ ' + d.toFixed(1)}</small></span>
+      <span><b>${c.name}</b><small title="Color difference ${d.toFixed(1)} (CIELAB ΔE). Below 5 is hard to see.">${c.hex} · ${closeness(d)}</small></span>
     </button>`).join('');
   const useMine = $('useMine').checked, readable = $('readable').checked, sel = state.selected;
   const base = sel.combos.filter(n => {
@@ -347,8 +354,8 @@ const TONES = [
   ['Light', '明', 'Bright colors of the same strength.'],
   ['Dark', '暗', 'Dark colors with a similar feeling.'],
   ['Pale', '淡', 'Related colors, made softer and weaker.'],
-  ['Rich/Deep', '濃', 'Strong, intense colors, as in old dyed cloth.'],
-  ['Pan', '汎', 'A free mix of light, dark, pale and deep.'],
+  ['Deep', '濃', 'Strong, intense colors, as in old dyed cloth. Wada: 濃又深, rich and deep.'],
+  ['Mixed', '汎', 'A free mix of light, dark, pale and deep. Wada: 汎, "pan", meaning all.'],
 ];
 $('toneCards').innerHTML = TONES.map(([t, kanji, desc]) => {
   const ns = NUMS.filter(n => INFO[n].tone === t);
@@ -570,7 +577,7 @@ modal.onclick = e => {
 // ---------- Saved palettes (kept in this browser with localStorage) ----------
 const keyOf = hexes => hexes.join(',');
 let saved = [];
-try { saved = JSON.parse(localStorage.getItem('saved-palettes') || '[]').filter(p => Array.isArray(p.hexes) && p.hexes.every(h => /^#[0-9a-f]{6}$/.test(h)) && Array.isArray(p.names) && p.names.length === p.hexes.length); } catch { saved = []; }
+try { saved = JSON.parse((localStorage.getItem('saved-palettes') || '[]').replaceAll(' · Pan', ' · Mixed').replaceAll('Rich/Deep', 'Deep')).filter(p => Array.isArray(p.hexes) && p.hexes.every(h => /^#[0-9a-f]{6}$/.test(h)) && Array.isArray(p.names) && p.names.length === p.hexes.length); } catch { saved = []; }
 const isSaved = hexes => saved.some(p => keyOf(p.hexes) === keyOf(hexes));
 function toggleSave(p) {
   const k = keyOf(p.hexes), was = isSaved(p.hexes);
@@ -694,6 +701,12 @@ $('random').onclick = () => { const c = COLORS[Math.floor(Math.random() * COLORS
 // R picks a random Wada color, unless the user is typing
 document.addEventListener('keydown', e => { if (e.key?.toLowerCase() === 'r' && !e.metaKey && !e.ctrlKey && !e.altKey && e.target === document.body && !modal.open) $('random').click(); });
 $('share').onclick = () => copy(location.origin + shareUrl(), state.hex, 'Link copied');
+
+// ---------- First visit ----------
+let introSeen = false;
+try { introSeen = localStorage.getItem('intro-seen') === '1'; } catch {}
+$('intro').hidden = introSeen;
+$('introClose').onclick = () => { $('intro').hidden = true; try { localStorage.setItem('intro-seen', '1'); } catch {} };
 
 // ---------- Start ----------
 // Color from ?c=, or from an old link like #c0504d
