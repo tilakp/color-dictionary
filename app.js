@@ -11,7 +11,26 @@ function toLab(hex) {
 }
 function toLch(hex) { const [L, a, b] = toLab(hex); return { L, C: Math.hypot(a, b), h: (Math.atan2(b, a) * 180 / Math.PI + 360) % 360 }; }
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-const textOn = hex => toLab(hex)[0] > 60 ? 'rgba(0,0,0,.7)' : 'rgba(255,255,255,.85)';
+// WCAG 2 relative luminance and contrast ratio
+function luminance(hex) {
+  const [r, g, b] = hexToRgb(hex).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function contrast(a, b) { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); }
+// Black or white, whichever has more contrast (always at least 4.5:1)
+const textOn = hex => contrast(hex, '#000000') >= contrast(hex, '#ffffff') ? '#000000' : '#ffffff';
+// Round down, so "4.5:1" is never shown for a ratio that fails 4.5
+const ratio1 = r => (Math.floor(r * 10) / 10).toFixed(1);
+const level = r => r >= 7 ? 'AAA' : r >= 4.5 ? 'AA' : r >= 3 ? 'AA Large' : 'Fail';
+// The pair of palette colors with the highest contrast
+function bestPair(hexes) {
+  let best = { r: 0 };
+  for (let i = 0; i < hexes.length; i++) for (let j = i + 1; j < hexes.length; j++) {
+    const r = contrast(hexes[i], hexes[j]);
+    if (r > best.r) best = luminance(hexes[i]) < luminance(hexes[j]) ? { r, fg: i, bg: j } : { r, fg: j, bg: i };
+  }
+  return best;
+}
 
 // ---------- Wada's patterns (estimated) ----------
 const GRAY = 7; // chroma below this counts as a gray (no hue)
@@ -97,13 +116,14 @@ $('matches').onclick = e => {
 // ---------- Combination cards ----------
 function renderCombos() {
   const mine = $('useMine').checked, ratio = $('ratio').checked, filter = $('filter').value;
-  const sel = state.selected;
-  const list = sel.combos.filter(n => !filter || INFO[n].pattern === filter);
+  const sel = state.selected, readable = $('readable').checked;
+  const hexesOf = n => COMBOS[n].map(c => mine && c === sel ? state.hex : c.hex);
+  const list = sel.combos.filter(n => (!filter || INFO[n].pattern === filter) && (!readable || bestPair(hexesOf(n)).r >= 4.5));
   $('comboTitle').innerHTML = `${list.length} palette${list.length === 1 ? '' : 's'} with <em>${sel.name}</em>`;
 
   $('combos').innerHTML = list.map((n, k) => {
     const cs = COMBOS[n], w = ratio ? WEIGHTS[cs.length] : cs.map(() => 1), info = INFO[n];
-    const hexes = cs.map(c => mine && c === sel ? state.hex : c.hex);
+    const hexes = hexesOf(n);
     const art = state.view === 'poster' ? poster(hexes) : `<div class="bands">${hexes.map((h, i) => `
       <button class="band${mine && cs[i] === sel ? ' mine' : ''}" data-hex="${h}" title="${mine && cs[i] === sel ? 'Your color' : cs[i].name}"
         style="--w:${w[i]};background:${h};color:${textOn(h)}"><span>${h}</span></button>`).join('')}</div>`;
@@ -114,19 +134,34 @@ function renderCombos() {
         <div class="meta-top"><span class="pattern">${info.pattern}</span>
           <span><span class="num">No. ${n}</span> <button class="copy-all" data-all="${hexes.join(', ')}">Copy all</button></span></div>
         <div class="why">${info.why} · tones: ${info.tones.join(', ')}</div>
+        ${contrastBadge(hexes, cs)}
         <div class="chips">${chips}</div>
       </div></article>`;
-  }).join('') || `<p class="empty">No palettes with ${sel.name} match this pattern. Try "All patterns".</p>`;
+  }).join('') || `<p class="empty">No palettes with ${sel.name} match these filters. Try "All patterns" or turn off "Readable text only".</p>`;
 }
 
-// A small poster made from the palette, in Wada's order of importance
+// Shows the best text pair in the palette and its WCAG level
+function contrastBadge(hexes, cs) {
+  const p = bestPair(hexes), lv = level(p.r);
+  const sample = `<span class="aa-sample" style="background:${hexes[p.bg]};color:${hexes[p.fg]}">Aa</span>`;
+  const text = lv === 'Fail'
+    ? `No text-safe pair (best ${ratio1(p.r)}:1). Use black or white text.`
+    : `${cs[p.fg].name} on ${cs[p.bg].name} · ${ratio1(p.r)}:1`;
+  return `<div class="aa ${lv === 'Fail' ? 'fail' : ''}">${lv === 'Fail' ? '' : sample}<span class="aa-level">${lv}</span><span>${text}</span></div>`;
+}
+
+// A small poster made from the palette, in Wada's order of importance.
+// The word uses the palette color with the most contrast on the background.
+// If no palette color reaches 4.5:1, it uses black or white.
 function poster(h) {
   const [a, b, c = b, d = c] = h;
+  const word = h.slice(1).reduce((x, y) => contrast(y, a) > contrast(x, a) ? y : x);
+  const ink = contrast(word, a) >= 4.5 ? word : textOn(a);
   return `<button class="poster" data-all="${h.join(', ')}" title="Copy all colors" style="background:${a}">
     <div class="sun" style="background:${b}"></div>
     <div class="bar" style="background:${c}"></div>
     <div class="dot" style="background:${d}"></div>
-    <span class="word" style="color:${h.length > 2 ? d : b}">Wada</span></button>`;
+    <span class="word" style="color:${ink}">Wada</span></button>`;
 }
 
 // ---------- Rules section: one example palette per tone ----------
@@ -177,7 +212,7 @@ document.querySelector('.seg').onclick = e => {
   document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
   renderCombos();
 };
-$('useMine').onchange = $('ratio').onchange = $('filter').onchange = renderCombos;
+$('useMine').onchange = $('ratio').onchange = $('filter').onchange = $('readable').onchange = renderCombos;
 
 // Start from the color in the link, if there is one
 const fromHash = '#' + location.hash.slice(1).toLowerCase();

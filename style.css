@@ -2,7 +2,7 @@
   --paper: #f4efe6;
   --card: #fffdf9;
   --ink: #1d1b18;
-  --muted: #7a7368;
+  --muted: #6b6459;
   --line: #e3dccf;
   --accent: #c0504d;
   --on-accent: #fff;
@@ -53,7 +53,7 @@ h1 em { color: var(--accent); transition: color .4s; }
 }
 .orb:hover { transform: scale(1.04) rotate(-3deg); }
 .orb input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
-.orb-hint { font: 500 12px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--on-accent); opacity: .75; pointer-events: none; }
+.orb-hint { font: 500 12px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--on-accent); pointer-events: none; }
 .hex-row { display: flex; gap: 10px; }
 #hex {
   font: 18px var(--mono); width: 128px; padding: 10px 14px; border-radius: 999px;
@@ -189,3 +189,9 @@ footer { max-width: 1160px; margin: 0 auto; padding: 32px 28px 60px; border-top:
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Contrast badge */
+.aa { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin: 0 0 10px; }
+.aa-sample { font: 600 13px/1 var(--sans); padding: 5px 7px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+.aa-level { font: 600 11px var(--sans); padding: 2px 7px; border-radius: 999px; background: #1f6f43; color: #fff; white-space: nowrap; }
+.aa.fail .aa-level { background: #a4342a; }
