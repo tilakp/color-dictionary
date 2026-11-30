@@ -71,7 +71,8 @@ function setColor(hex, fromDictionary) {
   // At most one render per 16 ms (about one per frame) while the picker is dragged
   if (!frame) frame = setTimeout(() => { frame = 0; renderSpine(); updateWorkDots(); renderPage(true); }, 16);
 }
-let frame = 0, urlTimer = 0;
+let frame = 0, urlTimer = 0, introSeen = false;
+try { introSeen = localStorage.getItem('intro-seen') === '1'; } catch {}
 const shareUrl = () => `${location.pathname}?c=${state.hex.slice(1)}${picked ? `&p=${paletteCode(picked)}` : ''}${picked || location.hash === '#design' ? `&d=${designParam()}` : ''}${location.hash}`;
 // The accent made dark enough to read as text on the page (4.5:1 or more), same hue
 function inkOn(hex, bg = '#f4efe6') {
@@ -89,15 +90,22 @@ function setList(el, key, html) {
 // ---------- Pages ----------
 const PAGES = ['find', 'browse', 'generate', 'design', 'type', 'guide', 'saved'];
 // Top tabs follow the steps: Palettes (3 views), Design, Guide (color and type), Saved
+let lastPalettes = 'find';
+try { if (['find', 'browse', 'generate'].includes(sessionStorage.getItem('palettes-view'))) lastPalettes = sessionStorage.getItem('palettes-view'); } catch {}
 const TAB_OF = { find: 'palettes', browse: 'palettes', generate: 'palettes', design: 'design', guide: 'guide', type: 'guide', saved: 'saved' };
 function showPage() {
-  const h = location.hash.slice(1);
+  const h = location.hash.slice(1), from = document.activeElement;
   state.page = PAGES.includes(h) ? h : 'find';
-  document.body.className = 'p-' + state.page;
+  // The big hero is for the first visit only; after that every view uses the compact hero
+  if (state.page !== 'find') markIntroSeen();
+  document.body.className = `p-${state.page}${state.page !== 'find' || introSeen ? ' compact' : ''}`;
   $$('[data-page]').forEach(el => el.hidden = el.dataset.page !== state.page);
-  // The Palettes tab goes back to the palettes view used last
-  if (TAB_OF[state.page] === 'palettes') document.querySelector('[data-tab=palettes]').setAttribute('href', '#' + state.page);
-  $$('[data-tab]').forEach(el => { const on = el.dataset.tab === TAB_OF[state.page]; el.classList.toggle('on', on); el.toggleAttribute('aria-current', on); if (on) el.setAttribute('aria-current', 'page'); });
+  // The Palettes tab and the "More palettes" link go back to the palettes view used last
+  if (TAB_OF[state.page] === 'palettes') { lastPalettes = state.page; try { sessionStorage.setItem('palettes-view', lastPalettes); } catch {} }
+  $$('[data-tab=palettes], #morePalettes').forEach(a => a.setAttribute('href', '#' + lastPalettes));
+  $$('[data-tab]').forEach(el => { const on = el.dataset.tab === TAB_OF[state.page]; el.classList.toggle('on', on); if (on) el.setAttribute('aria-current', 'true'); else el.removeAttribute('aria-current'); });
+  // A view switch link hides itself with its view: move focus to the same switch in the new view
+  if (from && from.closest('.view-switch')) document.querySelector(`[data-page="${state.page}"] .view-switch [aria-current]`)?.focus();
   renderPage();
 }
 function renderPage(fromColor) {
@@ -106,6 +114,8 @@ function renderPage(fromColor) {
 }
 // popstate fires for hash changes and for Back/Forward between ?c= values
 window.addEventListener('popstate', () => {
+  const h = location.hash.slice(1);
+  if (h && !PAGES.includes(h)) return;
   const c = new URLSearchParams(location.search).get('c');
   if (urlTimer) {
     // A color change is not in the URL yet (tab clicked during the delay): write it now, keep the color
@@ -836,7 +846,7 @@ function renderDesign() {
   $('dWhy').textContent = picked ? p.why || '' : `From Wada's book, with your color in it. ${INFO[p.num].pattern}. Pick another palette below or on any palette card.`;
   $('dSwatches').innerHTML = p.hexes.map((h, i) => `<button class="dsw" data-hex="${h}" style="background:${h};color:${textOn(h)}" title="Copy ${esc(p.names[i])} ${h}"><b>${esc(p.names[i])}</b><span>${h}</span></button>`).join('');
   const key = keyOf(p.hexes), list = choices();
-  $('dChoices').innerHTML = list.map((c, i) => `<button class="chip${keyOf(c.hexes) === key ? ' on' : ''}" data-choice="${i}" title="${esc(c.title)}: ${esc(c.why || c.names.join(', '))}" aria-pressed="${keyOf(c.hexes) === key}"><span>${c.hexes.map(h => `<i style="background:${h}"></i>`).join('')}</span><small>${c.num ? c.num : esc(c.title.split(' ')[0])}</small></button>`).join('');
+  $('dChoices').innerHTML = list.map((c, i) => `<button class="chip${keyOf(c.hexes) === key ? ' on' : ''}" data-choice="${i}" title="${esc(c.title)}: ${esc(c.why || c.names.join(', '))}" aria-pressed="${keyOf(c.hexes) === key}"><span>${c.hexes.map(h => `<i style="background:${h}"></i>`).join('')}</span><small>${c.num ? `No. ${c.num}` : esc(c.title.split(' ')[0])}</small></button>`).join('');
   $('dSave').setAttribute('aria-pressed', on);
   $('dSave').title = on ? 'Remove from saved' : 'Save this palette';
   // Controls
@@ -998,6 +1008,7 @@ function toggleSave(p) {
   toast(was ? 'Removed from saved' : 'Saved', p.hexes[0]);
 }
 function updateSavedCount() {
+  $('savedTab').setAttribute('aria-label', saved.length ? `Saved palettes: ${saved.length}` : 'Saved palettes');
   $('savedCount').textContent = saved.length || '';
   $('savedTab').classList.toggle('has', saved.length > 0);
 }
@@ -1101,20 +1112,27 @@ $('hex').oninput = e => {
 $('hex').onblur = () => { $('hex').value = state.hex; };
 $('random').onclick = () => { const c = COLORS[Math.floor(Math.random() * COLORS.length)]; setColor(c.hex, c); };
 // R picks a random Wada color, unless the user is typing
-document.addEventListener('keydown', e => { if (e.key?.toLowerCase() === 'r' && !e.metaKey && !e.ctrlKey && !e.altKey && e.target === document.body && !modal.open) $('random').click(); });
+document.addEventListener('keydown', e => { if (e.key?.toLowerCase() === 'r' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target.closest('input, textarea, select, [contenteditable]') && !modal.open) $('random').click(); });
 $('share').onclick = () => copy(location.origin + shareUrl(), state.hex, 'Link copied');
 
 // ---------- First visit ----------
-let introSeen = false;
-try { introSeen = localStorage.getItem('intro-seen') === '1'; } catch {}
+// The steps and the big hero show until the visitor closes the steps or opens another view
+function markIntroSeen() {
+  if (introSeen) return;
+  introSeen = true; $('intro').hidden = true;
+  try { localStorage.setItem('intro-seen', '1'); } catch {}
+}
 $('intro').hidden = introSeen;
-$('introClose').onclick = () => { $('intro').hidden = true; try { localStorage.setItem('intro-seen', '1'); } catch {} };
+$('introClose').onclick = () => { markIntroSeen(); showPage(); };
+// The skip link moves focus only; it does not change the view
+document.querySelector('.skip').onclick = e => { e.preventDefault(); $('main').focus(); };
 
 // ---------- Start ----------
 // Color from ?c=, or from an old link like #c0504d
 const param = new URLSearchParams(location.search).get('c');
 const legacy = /^#[0-9a-f]{6}$/i.test(location.hash) ? location.hash.toLowerCase() : null;
 if (legacy) history.replaceState(null, '', location.pathname + '#find');
+else if (!PAGES.includes(location.hash.slice(1))) history.replaceState(null, '', location.pathname + location.search + '#find');
 const startHex = param && /^[0-9a-f]{6}$/i.test(param) ? '#' + param.toLowerCase() : legacy || state.hex;
 setColor(startHex);
 const shared = paletteFromUrl();

@@ -6,7 +6,7 @@
 <title>Color &amp; Type · Palettes, fonts and design rules for designers</title>
 <meta name="description" content="Pick one color, choose a palette from Sanzo Wada's 1933 dictionary or a color-wheel harmony, and see it as slides, posters or a website with free fonts, contrast and color-blindness checks. Visual guides to color and type, with credit to every source.">
 <link rel="stylesheet" href="fonts/site.css?v=e9cfae08">
-<link rel="stylesheet" href="style.css?v=23f3170e">
+<link rel="stylesheet" href="style.css?v=dd7de1aa">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -15,12 +15,12 @@
 
 <div class="topbar">
   <a class="brand" href="#find"><i></i>Color &amp; Type</a>
-  <div class="tabs">
+  <nav class="tabs" aria-label="Main">
     <a href="#find" data-tab="palettes" title="Palettes for your color, all 348 from the book, or new harmonies">Palettes</a>
     <a href="#design" data-tab="design" title="Your palette as slides, posters or a website"><span class="tab-pal" id="tabPal" aria-hidden="true"></span>Design</a>
     <a href="#guide" data-tab="guide">Guide</a>
     <a href="#saved" data-tab="saved" id="savedTab" title="Saved palettes" aria-label="Saved palettes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></svg><span id="savedCount"></span></a>
-  </div>
+  </nav>
 </div>
 
 <header class="hero" id="hero">
@@ -60,6 +60,7 @@
 
 <!-- ============ FIND ============ -->
 <div data-page="find">
+  <nav class="view-switch" aria-label="Palettes"><a href="#find" class="on" aria-current="page">For your color</a><a href="#browse">Whole book</a><a href="#generate">New harmonies</a></nav>
   <div class="intro" id="intro" hidden>
     <ol>
     <li><i class="i-pick"></i><b>Pick a color</b><span>Tap the circle, type a hex code or use an image</span></li>
@@ -68,7 +69,6 @@
     </ol>
     <button id="introClose" aria-label="Hide these steps" title="Hide these steps">✕</button>
   </div>
-  <nav class="seg palette-switch" aria-label="Palettes"><a href="#find" class="on" aria-current="page">For your color</a><a href="#browse">All 348</a><a href="#generate">New harmonies</a></nav>
   <section>
     <h2 class="label">Closest colors in Wada's book</h2>
     <div class="matches" id="matches"></div>
@@ -94,7 +94,7 @@
 
 <!-- ============ BROWSE ============ -->
 <div data-page="browse" hidden>
-  <nav class="seg palette-switch" aria-label="Palettes"><a href="#find">For your color</a><a href="#browse" class="on" aria-current="page">All 348</a><a href="#generate">New harmonies</a></nav>
+  <nav class="view-switch" aria-label="Palettes"><a href="#find">For your color</a><a href="#browse" class="on" aria-current="page">Whole book</a><a href="#generate">New harmonies</a></nav>
   <section>
     <div class="combo-head">
       <div>
@@ -125,7 +125,7 @@
 
 <!-- ============ GENERATE ============ -->
 <div data-page="generate" hidden>
-  <nav class="seg palette-switch" aria-label="Palettes"><a href="#find">For your color</a><a href="#browse">All 348</a><a href="#generate" class="on" aria-current="page">New harmonies</a></nav>
+  <nav class="view-switch" aria-label="Palettes"><a href="#find">For your color</a><a href="#browse">Whole book</a><a href="#generate" class="on" aria-current="page">New harmonies</a></nav>
   <section>
     <div class="combo-head">
       <div>
@@ -145,7 +145,7 @@
   </section>
   <section>
     <div class="combo-head">
-      <h2 class="title">Tonal scale</h2>
+      <h2 class="title">Your color, light to dark</h2>
       <button class="btn ghost" id="copyScale" title="Copy all ten steps as CSS variables">Copy as CSS</button>
     </div>
     <div class="scale" id="scale"></div>
@@ -193,7 +193,7 @@
     <div class="dchoices">
       <span class="label">Try another palette</span>
       <div class="chips" id="dChoices"></div>
-      <a class="more-link" href="#browse">All 348 palettes →</a>
+      <a class="more-link" id="morePalettes" href="#find">More palettes →</a>
     </div>
   </section>
   <section>
@@ -219,7 +219,7 @@
 
 <!-- ============ TYPE ============ -->
 <div data-page="type" id="page-type" hidden>
-  <div class="seg guide-switch" role="group" aria-label="Guide"><a href="#guide">Color</a><a href="#type" class="on" aria-current="page">Type</a></div>
+  <nav class="view-switch" aria-label="Guide"><a href="#guide">Color</a><a href="#type" class="on" aria-current="page">Type</a></nav>
   <section>
     <div class="combo-head">
       <div>
@@ -377,7 +377,7 @@
 
 <!-- ============ GUIDE ============ -->
 <div data-page="guide" hidden>
-  <div class="seg guide-switch" role="group" aria-label="Guide"><a href="#guide" class="on" aria-current="page">Color</a><a href="#type">Type</a></div>
+  <nav class="view-switch" aria-label="Guide"><a href="#guide" class="on" aria-current="page">Color</a><a href="#type">Type</a></nav>
   <section class="guide-intro">
     <p class="kicker">A visual guide</p>
     <h2 class="title big">Two hundred years of color rules, <em>tried on your color.</em></h2>
@@ -590,6 +590,6 @@
 
 <script src="colors.js?v=eee94be9"></script>
 <script src="color.js?v=06453581"></script>
-<script src="app.js?v=618a8ba4"></script>
+<script src="app.js?v=a153c0ef"></script>
 </body>
 </html>

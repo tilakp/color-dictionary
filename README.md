@@ -8,12 +8,12 @@ A free color and type tool for designers. Pick one color, choose a palette from 
 
 ## What it does
 
-The site follows the steps of the work: pick a color, choose a palette, then design with it. The top tabs are **Palettes**, **Design**, **Guide** and **♥ Saved**.
+The site follows the steps of the work: pick a color, choose a palette, then design with it. The top tabs are **Palettes**, **Design**, **Guide** and **♥ Saved**. Palettes and Guide each have a switch for their views. First-time visitors see a big hero and 3 steps; after that, every view starts with the compact hero, so palettes show at once.
 
 **Palettes** has three views:
 - **For your color:** finds the 5 dictionary colors nearest to your color (CIELAB distance) and shows every palette from the book that uses them. Your exact color can replace the book color. When a color has fewer than 6 palettes, the view adds palettes of the next nearest colors and 3 new harmonies. The pattern menu lists only the patterns of the selected color, with their counts.
-- **All 348:** every palette in the book, sorted by how close it is to your color (or in book order, by contrast or by lightness). A dot marks the band nearest to your color. Filters for size, Wada pattern, tone, warm or cool, and readable text, plus search by color name.
-- **New harmonies:** complementary, analogous, split complementary, triadic, square and monochromatic palettes, calculated in OKLCH. The other colors also change in lightness, so most palettes have a readable text pair and the hues stay visible. "Snap to Wada's colors" uses only colors from the book. A 10-step tonal scale (50 to 900) can be copied as CSS variables.
+- **Whole book:** all 348 palettes: every palette in the book, sorted by how close it is to your color (or in book order, by contrast or by lightness). A dot marks the band nearest to your color. Filters for size, Wada pattern, tone, warm or cool, and readable text, plus search by color name.
+- **New harmonies:** complementary, analogous, split complementary, triadic, square and monochromatic palettes, calculated in OKLCH. The other colors also change in lightness, so most palettes have a readable text pair and the hues stay visible. "Snap to Wada's colors" uses only colors from the book. "Your color, light to dark" is a 10-step scale (50 to 900) that can be copied as CSS variables.
 
 **Design:** the palette you work with is always shown as dots on the Design tab. It follows your color (a suggested Wada palette with your color in it) until you pick one: use the Design button on any palette card, or the "Try another palette" chips. A new color goes back to the suggestion. Design shows the palette as a 4-slide deck, 3 posters or a website, each in 3 options (Light, Dark, Color) with a badge that says whether the text is readable. Change the fonts, simulate color vision deficiency, read the WCAG checks, copy the theme as CSS (colors by role plus fonts), export the palette, save it, or copy a link that opens the same design.
 
