@@ -22,6 +22,7 @@
     <a href="#browse" data-tab="browse">Browse</a>
     <a href="#generate" data-tab="generate">Generate</a>
     <a href="#guide" data-tab="guide">Guide</a>
+    <a href="#saved" data-tab="saved" id="savedTab" title="Saved palettes" aria-label="Saved palettes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></svg><span id="savedCount"></span></a>
   </div>
 </div>
 
@@ -129,6 +130,29 @@
       <button class="btn ghost" id="copyScale" title="Copy all ten steps as CSS variables">Copy as CSS</button>
     </div>
     <div class="scale" id="scale"></div>
+  </section>
+</div>
+
+<!-- ============ SAVED ============ -->
+<div data-page="saved" hidden>
+  <section>
+    <div class="combo-head">
+      <div>
+        <p class="kicker">Kept in this browser</p>
+        <h2 class="title">Saved palettes</h2>
+      </div>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Display">
+          <button data-art="swatch" class="on" aria-pressed="true">Swatches</button>
+          <button data-art="poster" aria-pressed="false">Posters</button>
+        </div>
+      </div>
+    </div>
+    <div class="saved-empty" id="savedEmpty">
+      <div class="ghosts" aria-hidden="true"><i></i><i></i><i></i><svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></svg></div>
+      <p>Tap the heart on any palette to keep it here.</p>
+    </div>
+    <div class="combos" id="savedGrid"></div>
   </section>
 </div>
 
@@ -327,7 +351,11 @@
       <button data-mtab="preview" class="on">Preview</button>
       <button data-mtab="export">Export</button>
     </div>
-    <button class="close" id="mClose" aria-label="Close">✕</button>
+    <div class="mtools">
+      <button id="mSave" aria-label="Save this palette" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></svg></button>
+      <button id="mShare" title="Copy a link to this palette" aria-label="Copy a link to this palette"><svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg></button>
+      <button class="close" id="mClose" aria-label="Close">✕</button>
+    </div>
   </div>
   <div id="mPreview">
     <div class="controls">
@@ -345,13 +373,14 @@
   </div>
   <div id="mExport" hidden>
     <div class="seg" role="group" aria-label="Format">
-      <button data-fmt="css" class="on">CSS variables</button>
-      <button data-fmt="tailwind">Tailwind v4</button>
-      <button data-fmt="tokens">Design tokens (JSON)</button>
+      <button data-fmt="css" class="on" title="CSS custom properties">CSS</button>
+      <button data-fmt="tailwind" title="Tailwind CSS v4 @theme">Tailwind</button>
+      <button data-fmt="tokens" title="W3C design tokens (JSON), for Tokens Studio">Tokens</button>
+      <button data-fmt="svg" title="SVG with named layers. Paste into Figma.">SVG</button>
     </div>
     <pre id="mCode"></pre>
-    <button class="btn" id="mCopy">Copy code</button>
-    <p class="note">Design tokens use the W3C Design Tokens Community Group format. Tools such as Tokens Studio for Figma can import them.</p>
+    <div class="mactions"><button class="btn" id="mCopy">Copy code</button><button class="btn ghost" id="mDownload">Download</button></div>
+    <p class="note" title="Design tokens use the W3C Design Tokens Community Group format. Tokens Studio for Figma can import them. SVG: paste into Figma, or drag the downloaded file in. Each color becomes a named layer.">Paste SVG into Figma for named layers. Tokens use the W3C format.</p>
   </div>
 </dialog>
 

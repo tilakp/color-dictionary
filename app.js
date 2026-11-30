@@ -80,7 +80,7 @@ function setList(el, key, html) {
 }
 
 // ---------- Pages ----------
-const PAGES = ['find', 'browse', 'generate', 'guide'];
+const PAGES = ['find', 'browse', 'generate', 'guide', 'saved'];
 function showPage() {
   const h = location.hash.slice(1);
   state.page = PAGES.includes(h) ? h : 'find';
@@ -90,8 +90,8 @@ function showPage() {
   renderPage();
 }
 function renderPage(fromColor) {
-  if (fromColor && state.page === 'browse') return;
-  ({ find: renderFind, browse: renderBrowse, generate: renderGenerate, guide: renderGuide })[state.page]();
+  if (fromColor && (state.page === 'browse' || state.page === 'saved')) return;
+  ({ find: renderFind, browse: renderBrowse, generate: renderGenerate, guide: renderGuide, saved: renderSaved })[state.page]();
 }
 // popstate fires for hash changes and for Back/Forward between ?c= values
 window.addEventListener('popstate', () => {
@@ -129,15 +129,19 @@ const ICONS = {
   copy: '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
   preview: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 13h6M7 16h4"/></svg>',
   export: '<svg viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg>',
+  save: '<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></svg>',
+  link: '<svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>',
+  download: '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
 };
 function card(p) {
   const w = state.ratio ? WEIGHTS[p.hexes.length] : p.hexes.map(() => 1);
   const art = state.art === 'poster' ? poster(p.hexes) : `<div class="bands">${p.hexes.map((h, i) => `
     <button class="band${i === p.mine ? ' mine' : ''}" data-hex="${h}" aria-label="Copy ${esc(p.names[i])} ${h}"
       style="--w:${w[i]};background:${h};color:${textOn(h)}"><span><b>${esc(i === p.mine ? 'Your color' : p.names[i])}</b>${h}</span></button>`).join('')}</div>`;
-  const tools = [['copy', 'Copy all hex codes'], ['preview', 'Preview in a sample UI, with contrast and color-blindness checks'], ['export', 'Export as CSS, Tailwind or design tokens']]
-    .map(([a, label]) => `<button data-act="${a}" title="${label}" aria-label="${label}">${ICONS[a]}</button>`).join('');
-  return `<article class="combo" style="--i:${Math.min(p.k || 0, 12)}" data-hexes="${p.hexes.join(',')}" data-names="${esc(JSON.stringify(p.names))}" data-title="${esc(p.title)}" data-why="${esc(p.why || '')}">
+  const on = isSaved(p.hexes);
+  const tools = [['save', on ? 'Remove from saved' : 'Save this palette'], ['copy', 'Copy all hex codes'], ['preview', 'Preview in a sample UI, with contrast and color-blindness checks'], ['export', 'Export as CSS, Tailwind or design tokens']]
+    .map(([a, label]) => `<button data-act="${a}" title="${label}" aria-label="${label}"${a === 'save' ? ` aria-pressed="${on}"` : ''}>${ICONS[a]}</button>`).join('');
+  return `<article class="combo${on ? ' saved' : ''}" style="--i:${Math.min(p.k || 0, 12)}" data-num="${p.num || ''}" data-hexes="${p.hexes.join(',')}" data-names="${esc(JSON.stringify(p.names))}" data-title="${esc(p.title)}" data-why="${esc(p.why || '')}">
     <div class="art">${art}<div class="tools">${tools}</div></div>
     <div class="meta"><span class="pattern" title="${esc(p.why || '')}">${esc(p.title)}</span>${contrastPill(p.hexes, p.names)}${p.num ? `<span class="num">${p.num}</span>` : ''}</div>
   </article>`;
@@ -413,6 +417,7 @@ function openModal(p, tab) {
   $('mKicker').textContent = p.names.join(' · ');
   $('mTitle').textContent = p.title;
   $('mWhy').textContent = p.why || '';
+  syncModalSave();
   setTab(tab);
   modal.showModal();
 }
@@ -469,12 +474,27 @@ function slugs(names) {
   return names.map(n => { const s = slugify(n.replace(/^\+/, 'plus ').replace(/^-/, 'minus ')); seen[s] = (seen[s] || 0) + 1; return seen[s] > 1 ? `${s}-${seen[s]}` : s; });
 }
 let fmt = 'css';
+// One named group per color (swatch, name, hex). Figma uses the id as the layer name.
+function paletteSvg(hexes, names) {
+  const W = 160, G = 16, H = 160, width = hexes.length * (W + G) - G;
+  const x = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const groups = hexes.map((h, i) => {
+    const left = i * (W + G);
+    return `  <g id="${x(names[i])} ${h.slice(1)}">
+    <rect x="${left}" y="0" width="${W}" height="${H}" rx="12" fill="${h}"/>
+    <text x="${left}" y="${H + 26}" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#1d1b18">${x(names[i])}</text>
+    <text x="${left}" y="${H + 46}" font-family="Menlo, Consolas, monospace" font-size="12" fill="#6b6459">${h}</text>
+  </g>`;
+  }).join('\n');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${H + 56}" viewBox="0 0 ${width} ${H + 56}">\n${groups}\n</svg>`;
+}
 function renderExport() {
   const ns = slugs(current.names), hs = current.hexes;
   const code = {
     css: `:root {\n${hs.map((h, i) => `  --${ns[i]}: ${h};`).join('\n')}\n}`,
     tailwind: `@theme {\n${hs.map((h, i) => `  --color-${ns[i]}: ${h};`).join('\n')}\n}`,
     tokens: JSON.stringify({ palette: Object.fromEntries(hs.map((h, i) => [ns[i], { $type: 'color', $value: h }])) }, null, 2),
+    svg: paletteSvg(hs, current.names),
   }[fmt];
   $('mCode').textContent = code;
   $$('[data-fmt]').forEach(b => b.classList.toggle('on', b.dataset.fmt === fmt));
@@ -484,10 +504,80 @@ $$('[data-fmt]').forEach(b => b.onclick = () => { fmt = b.dataset.fmt; renderExp
 $('mVision').onchange = $('mDark').onchange = renderPreview;
 $('mCopy').onclick = () => copy($('mCode').textContent, current.hexes[0], 'Copied code');
 $('mClose').onclick = () => modal.close();
+$('mSave').onclick = () => toggleSave(current);
+$('mShare').onclick = () => copy(paletteUrl(current), current.hexes[0], 'Link to this palette copied');
+function syncModalSave() {
+  const on = isSaved(current.hexes);
+  $('mSave').setAttribute('aria-pressed', on);
+  $('mSave').title = on ? 'Remove from saved' : 'Save this palette';
+}
+// Download the current export as a file
+$('mDownload').onclick = () => {
+  const ext = { css: 'css', tailwind: 'css', tokens: 'json', svg: 'svg' }[fmt];
+  const type = { css: 'text/css', json: 'application/json', svg: 'image/svg+xml' }[ext];
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([$('mCode').textContent], { type }));
+  a.download = `${slugify(current.num ? `wada-${current.num}` : current.title)}${fmt === 'tailwind' ? '-tailwind' : ''}.${ext}`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast(`Downloaded ${a.download}`, current.hexes[0]);
+};
 modal.onclick = e => {
   const r = modal.getBoundingClientRect();
   if (e.target === modal && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) modal.close();
 };
+
+// ---------- Saved palettes (kept in this browser with localStorage) ----------
+const keyOf = hexes => hexes.join(',');
+let saved = [];
+try { saved = JSON.parse(localStorage.getItem('saved-palettes') || '[]').filter(p => Array.isArray(p.hexes) && p.hexes.every(h => /^#[0-9a-f]{6}$/.test(h)) && Array.isArray(p.names) && p.names.length === p.hexes.length); } catch { saved = []; }
+const isSaved = hexes => saved.some(p => keyOf(p.hexes) === keyOf(hexes));
+function toggleSave(p) {
+  const k = keyOf(p.hexes), was = isSaved(p.hexes);
+  saved = was ? saved.filter(s => keyOf(s.hexes) !== k)
+    : [{ hexes: p.hexes, names: p.names, title: p.title, why: p.why || '', num: p.num || 0 }, ...saved];
+  try { localStorage.setItem('saved-palettes', JSON.stringify(saved)); } catch { toast('Could not save. Your browser blocks storage.'); }
+  // Update every card of this palette, the count and the dialog
+  $$('.combo').forEach(c => {
+    if (c.dataset.hexes !== k) return;
+    c.classList.toggle('saved', !was);
+    const b = c.querySelector('[data-act=save]');
+    const label = !was ? 'Remove from saved' : 'Save this palette';
+    b.setAttribute('aria-pressed', !was); b.title = label; b.setAttribute('aria-label', label);
+  });
+  updateSavedCount();
+  if (current && keyOf(current.hexes) === k) syncModalSave();
+  if (state.page === 'saved') renderSaved();
+  toast(was ? 'Removed from saved' : 'Saved', p.hexes[0]);
+}
+function updateSavedCount() {
+  $('savedCount').textContent = saved.length || '';
+  $('savedTab').classList.toggle('has', saved.length > 0);
+}
+function renderSaved() {
+  $('savedEmpty').hidden = saved.length > 0;
+  setList($('savedGrid'), ['saved', saved.length, state.art, state.ratio].join('|'), saved.map((p, k) => card({ ...p, k, mine: -1 })).join(''));
+}
+
+// A link that opens one palette. Book palettes use their number; others list their colors.
+function paletteCode(p) {
+  const book = p.num && COMBOS[p.num] && keyOf(COMBOS[p.num].map(c => c.hex)) === keyOf(p.hexes);
+  return book ? `w${p.num}` : p.hexes.map(h => h.slice(1)).join('-') + `&t=${encodeURIComponent(p.title)}`;
+}
+const paletteUrl = p => `${location.origin}${location.pathname}?c=${state.hex.slice(1)}&p=${paletteCode(p)}${location.hash}`;
+function paletteFromUrl() {
+  const params = new URLSearchParams(location.search), v = (params.get('p') || '').toLowerCase();
+  const m = v.match(/^w(\d+)$/);
+  if (m && COMBOS[m[1]]) {
+    const n = Number(m[1]), cs = COMBOS[n], info = INFO[n];
+    return { hexes: cs.map(c => c.hex), names: cs.map(c => c.name), title: info.pattern, why: `Wada No. ${n} · ${info.why}`, num: n };
+  }
+  if (/^[0-9a-f]{6}(-[0-9a-f]{6}){1,3}$/.test(v)) {
+    const hexes = v.split('-').map(h => '#' + h);
+    return { hexes, names: hexes.map(h => COLORS.find(c => c.hex === h)?.name || h), title: (params.get('t') || 'Shared palette').slice(0, 60), why: '', num: 0 };
+  }
+  return null;
+}
 
 // ---------- Image colors (the image never leaves the browser) ----------
 function readImage(file) {
@@ -541,7 +631,8 @@ document.addEventListener('click', e => {
   const act = t.closest('[data-act]');
   if (act) {
     const c = act.closest('.combo');
-    const p = { hexes: c.dataset.hexes.split(','), names: JSON.parse(c.dataset.names), title: c.dataset.title, why: c.dataset.why };
+    const p = { hexes: c.dataset.hexes.split(','), names: JSON.parse(c.dataset.names), title: c.dataset.title, why: c.dataset.why, num: Number(c.dataset.num) || 0 };
+    if (act.dataset.act === 'save') return toggleSave(p);
     return act.dataset.act === 'copy' ? copy(p.hexes.join(', '), p.hexes[0]) : openModal(p, act.dataset.act);
   }
   const art = t.closest('[data-art]');
@@ -572,3 +663,6 @@ if (legacy) history.replaceState(null, '', location.pathname + '#find');
 const startHex = param && /^[0-9a-f]{6}$/i.test(param) ? '#' + param.toLowerCase() : legacy || state.hex;
 setColor(startHex);
 showPage();
+updateSavedCount();
+const shared = paletteFromUrl();
+if (shared) openModal(shared, 'preview');

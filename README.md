@@ -20,8 +20,13 @@ Pick one color. Get palettes from Sanzo Wada's *A Dictionary of Color Combinatio
 - Wada pattern label (Similar or Contrasting, in a Light, Dark, Pale, Rich/Deep or Pan tone). Wada did not label his palettes, so the site estimates it.
 - The best text pair and its WCAG 2.2 level
 - **Preview in UI:** a sample website in the palette, with WCAG checks and simulations of protanopia, deuteranopia, tritanopia and achromatopsia
-- **Export:** CSS variables, Tailwind v4 `@theme`, or W3C design tokens (JSON)
+- **Export:** CSS variables, Tailwind v4 `@theme`, W3C design tokens (JSON) or SVG, to copy or download
 - "Wada proportions" (unequal areas) and a poster view
+
+**Save and share:**
+- Tap the heart on any palette to save it. Saved palettes are in the ♥ tab and are kept in your browser (localStorage). No account.
+- The link icon in Preview or Export copies a link to one palette: `?p=w284` for a book palette, or `?p=c0504d-31625e-7390ac` for any other. The link opens that palette in Preview.
+- **SVG for Figma:** Export has an SVG format and a Download button. Paste the SVG into Figma: each color becomes a named group with a swatch, its name and its hex code.
 
 **Colors from an image:** finds the main colors of an image. The image stays in your browser.
 

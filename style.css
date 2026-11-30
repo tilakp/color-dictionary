@@ -170,6 +170,27 @@ select { font: inherit; font-size: 14px; padding: 7px 12px; border-radius: 999px
 .tools button:hover { transform: scale(1.12); }
 .tools svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 @media (hover: none) { .tools { opacity: 1; transform: none; } .band span { opacity: 1; transform: none; } }
+/* Saved: the filled heart stays visible without hover */
+[data-act=save][aria-pressed=true] svg, #mSave[aria-pressed=true] svg { fill: #d23f3f; stroke: #d23f3f; }
+.combo.saved .tools { opacity: 1; transform: none; }
+.combo.saved:not(:hover):not(:focus-within) .tools button:not([data-act=save]) { opacity: 0; pointer-events: none; }
+.tools button { transition: transform .2s var(--spring), opacity .2s; }
+[data-act=save][aria-pressed=true] { animation: beat .45s var(--spring); }
+@keyframes beat { 40% { transform: scale(1.35); } }
+#savedTab { display: inline-flex; align-items: center; gap: 5px; }
+#savedTab svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
+#savedTab.has svg { fill: #d23f3f; stroke: #d23f3f; }
+#savedCount { font-variant-numeric: tabular-nums; }
+.saved-empty { text-align: center; padding: 48px 0 24px; color: var(--muted); }
+.ghosts { position: relative; display: inline-flex; gap: 12px; margin-bottom: 18px; }
+.ghosts i { width: 90px; height: 110px; border-radius: 14px; border: 2px dashed var(--line); }
+.ghosts i:nth-child(2) { transform: translateY(-8px); }
+.ghosts svg { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -26px 0 0 -22px; fill: #d23f3f; stroke: none; animation: beat 1.6s var(--spring) infinite; }
+.mtools { display: flex; gap: 8px; flex: none; }
+.mtools button { border: 0; background: var(--soft); width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; transition: transform .2s var(--spring); }
+.mtools button:hover { transform: scale(1.1); }
+.mtools svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.mactions { display: flex; gap: 10px; }
 .meta { display: flex; align-items: center; gap: 10px; padding: 12px 14px; }
 .pattern { font: 500 14px var(--sans); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: help; }
 .aa-pill { display: inline-flex; align-items: center; gap: 6px; font: 600 11px var(--sans); color: #1f6f43; cursor: help; white-space: nowrap; }
@@ -372,15 +393,18 @@ dialog::backdrop { background: rgba(29,27,24,.55); backdrop-filter: blur(3px); }
   .spine button:hover, .spine button.on { flex: 0 0 28px; }
 }
 @media (max-width: 620px) {
+  @media (max-width: 360px) { .tabs a { padding: 6px 7px; font-size: 12.5px; } .brand { display: none; } }
   .modal-head { flex-wrap: wrap; }
   .modal-head > div:first-child { flex-basis: 100%; order: -1; }
   #mChecks { overflow-x: auto; }
   #mPreview select { max-width: 100%; }
+  #mExport .seg button { padding: 6px 10px; }
   dialog { padding: 18px; }
   select, .filters input[type=search], #hex { font-size: 16px; }
   .topbar { padding: 8px 16px; }
   .brand { font-size: 0; gap: 0; }
-  .tabs a { padding: 6px 12px; font-size: 13px; }
+  .tabs { gap: 2px; }
+  .tabs a { padding: 6px 9px; font-size: 13px; }
   .orb { width: 160px; height: 160px; }
   main, .hero { padding-left: 18px; padding-right: 18px; }
   body:not(.p-find) .hero { grid-template-columns: 1fr; }
