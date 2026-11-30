@@ -85,7 +85,7 @@ function setList(el, key, html) {
 }
 
 // ---------- Pages ----------
-const PAGES = ['find', 'browse', 'generate', 'guide', 'saved'];
+const PAGES = ['find', 'browse', 'generate', 'type', 'guide', 'saved'];
 function showPage() {
   const h = location.hash.slice(1);
   state.page = PAGES.includes(h) ? h : 'find';
@@ -96,7 +96,7 @@ function showPage() {
 }
 function renderPage(fromColor) {
   if (fromColor && (state.page === 'saved' || (state.page === 'browse' && $('bSort').value !== 'near'))) return;
-  ({ find: renderFind, browse: renderBrowse, generate: renderGenerate, guide: renderGuide, saved: renderSaved })[state.page]();
+  ({ find: renderFind, browse: renderBrowse, generate: renderGenerate, type: renderType, guide: renderGuide, saved: renderSaved })[state.page]();
 }
 // popstate fires for hash changes and for Back/Forward between ?c= values
 window.addEventListener('popstate', () => {
@@ -456,6 +456,229 @@ function updateWheel() {
 }
 $('demoWheel').onclick = e => { const b = e.target.closest('[data-wheel]'); if (b) { wheelKind = b.dataset.wheel; updateWheel(); } };
 
+// ---------- Type ----------
+// Free fonts from Google Fonts: [css2 spec, fallback stack, heading weight, already loaded by this page]
+const FONTS = {
+  'Literata': ['Literata:wght@400;700', 'Georgia, serif'],
+  'Source Serif 4': ['Source+Serif+4:wght@400;700', 'Georgia, serif'],
+  'Source Sans 3': ['Source+Sans+3:wght@400;700', 'system-ui, sans-serif'],
+  'Newsreader': ['Newsreader:wght@400;700', 'Georgia, serif', 400],
+  'Inter': ['Inter:wght@100..900', 'system-ui, sans-serif'],
+  'system-ui': [null, '-apple-system, "Segoe UI", Roboto, sans-serif'],
+  'Public Sans': ['Public+Sans:wght@400;700', 'system-ui, sans-serif'],
+  'Fraunces': ['Fraunces:wght@400;700', 'Georgia, serif', 400, true],
+  'DM Sans': ['DM+Sans:wght@400;700', 'system-ui, sans-serif', 600, true],
+  'Playfair Display': ['Playfair+Display:wght@400;700', 'Georgia, serif'],
+  'Instrument Serif': ['Instrument+Serif', 'Georgia, serif', 400],
+  'Space Grotesk': ['Space+Grotesk:wght@400;700', 'system-ui, sans-serif'],
+  'Bricolage Grotesque': ['Bricolage+Grotesque:wght@400;700', 'system-ui, sans-serif'],
+  'Manrope': ['Manrope:wght@400;700', 'system-ui, sans-serif'],
+  'IBM Plex Sans': ['IBM+Plex+Sans:wght@400;700', 'system-ui, sans-serif'],
+  'Atkinson Hyperlegible': ['Atkinson+Hyperlegible:wght@400;700', 'system-ui, sans-serif'],
+  'Lexend': ['Lexend:wght@400;700', 'system-ui, sans-serif'],
+  'Andika': ['Andika:wght@400;700', 'system-ui, sans-serif'],
+  'JetBrains Mono': ['JetBrains+Mono:wght@400;700', 'ui-monospace, monospace'],
+  'IBM Plex Mono': ['IBM+Plex+Mono:wght@400;700', 'ui-monospace, monospace'],
+  'Fira Code': ['Fira+Code:wght@400;700', 'ui-monospace, monospace'],
+  'Fira Sans': ['Fira+Sans:wght@400;700', 'system-ui, sans-serif'],
+  'Noto Sans JP': ['Noto+Sans+JP:wght@400;700', 'sans-serif'],
+  'Noto Serif JP': ['Noto+Serif+JP:wght@400;700', 'serif'],
+  'Zen Kaku Gothic New': ['Zen+Kaku+Gothic+New:wght@400;700', 'sans-serif'],
+  'Roboto': ['Roboto:wght@400;700', 'system-ui, sans-serif'],
+  'Arimo': ['Arimo:wght@400;700', 'system-ui, sans-serif'],
+};
+const stack = f => f === 'system-ui' ? `system-ui, ${FONTS[f][1]}` : `"${f}", ${FONTS[f][1]}`;
+const headWeight = f => FONTS[f][2] || 700;
+// One stylesheet per family, added once. The browser downloads a font file only when text uses it.
+const loadedFonts = new Set();
+function loadFonts(...families) {
+  families.forEach(f => {
+    const [spec, , , preloaded] = FONTS[f];
+    if (!spec || preloaded || loadedFonts.has(f)) return;
+    loadedFonts.add(f);
+    document.head.insertAdjacentHTML('beforeend', `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${spec}&display=swap">`);
+  });
+}
+const fontLink = f => f === 'system-ui' ? '<span>System font</span>' : `<a href="https://fonts.google.com/specimen/${f.replaceAll(' ', '+')}" target="_blank" rel="noopener" title="Open ${f} on Google Fonts">${f}</a>`;
+function fontCss(h, b) {
+  const specs = [...new Set([h, b])].map(f => FONTS[f][0]).filter(Boolean);
+  return `/* ${h === b ? h : `${h} + ${b}`}${specs.length ? ', free from Google Fonts' : ''} */\n`
+    + (specs.length ? `@import url("https://fonts.googleapis.com/css2?${specs.map(s => 'family=' + s).join('&')}&display=swap");\n\n` : '')
+    + `body { font-family: ${stack(b)}; line-height: 1.5; }\nh1, h2, h3 { font-family: ${stack(h)}; font-weight: ${headWeight(h)}; line-height: 1.15; }`;
+}
+
+// What people make, and three pairings for each: [heading font, text font, why]
+const USES = [
+  { id: 'read', label: 'Long reading', ex: 'Articles, books, docs', glyph: 'Aa',
+    head: 'The color of old cloth', body: 'Wada printed his palettes in 1933. He chose colors from kimono, paintings and the street, and he put them side by side.',
+    pairs: [['Literata', 'Literata', 'Made for long reading on screens, for Google Play Books.'],
+      ['Source Sans 3', 'Source Serif 4', 'Made as a set: sans for titles, serif for text.'],
+      ['Newsreader', 'Newsreader', 'Made for news text. Strong at small sizes.']] },
+  { id: 'ui', label: 'Apps and UI', ex: 'Dashboards, forms, settings', glyph: 'Aa',
+    head: 'Account settings', body: 'Choose how often we send you email. You can change this at any time.', ui: true,
+    pairs: [['Inter', 'Inter', 'Made for screens. A free font with the plain feel of Helvetica.'],
+      ['system-ui', 'system-ui', 'No download. Each device uses its own font: San Francisco, Segoe UI or Roboto.'],
+      ['Public Sans', 'Public Sans', 'Neutral and plain. From the US Web Design System.']] },
+  { id: 'slides', label: 'Slides and talks', ex: 'Decks, keynotes, classes', glyph: 'Aa', slides: true,
+    pairs: [['Space Grotesk', 'Inter', 'Strong titles that read from the back of the room.'],
+      ['Fraunces', 'DM Sans', 'Warm serif titles, plain text for bullets. This site uses this pair.'],
+      ['Atkinson Hyperlegible', 'Atkinson Hyperlegible', 'Clear letters for large rooms and low vision.']] },
+  { id: 'edit', label: 'Headlines', ex: 'Magazines, portfolios, events', glyph: 'Aa',
+    head: 'Spring in Kyoto', body: 'Twelve photographers and the colors of one season.',
+    pairs: [['Playfair Display', 'Source Sans 3', 'High contrast for big titles. Use it at 28px or more.'],
+      ['Fraunces', 'DM Sans', 'Soft and warm. This site uses this pair.'],
+      ['Instrument Serif', 'Inter', 'Narrow and elegant. It has one weight, so use it only for titles.']] },
+  { id: 'brand', label: 'Brand and marketing', ex: 'Landing pages, products', glyph: 'Aa',
+    head: 'Design faster', body: 'Palettes, fonts and checks in one place. Free for everyone.', ui: true,
+    pairs: [['Space Grotesk', 'IBM Plex Sans', 'Unusual shapes for tech brands.'],
+      ['Bricolage Grotesque', 'Inter', 'Bold and playful at large sizes.'],
+      ['Manrope', 'Manrope', 'Modern and clean. One family for everything.']] },
+  { id: 'access', label: 'Easy to read', ex: 'Public services, schools, low vision', glyph: 'Il1',
+    head: 'Get a library card', body: 'Fill in the form. It takes about 5 minutes.', glyphs: 'Il1 O0 rn m',
+    pairs: [['Atkinson Hyperlegible', 'Atkinson Hyperlegible', 'Made by the Braille Institute: I, l and 1 all look different.'],
+      ['Lexend', 'Lexend', 'Wide letters and spacing. Its makers say this helps some readers.'],
+      ['Andika', 'Andika', 'Made by SIL for people who learn to read.']] },
+  { id: 'code', label: 'Code and data', ex: 'Docs, terminals, tables', glyph: '{ }', code: true,
+    head: 'Use your color', glyphs: 'Il1 O0 {}',
+    pairs: [['Inter', 'JetBrains Mono', 'Tall letters. 0 and O, 1 and l look different.'],
+      ['IBM Plex Sans', 'IBM Plex Mono', 'Made as a set: the mono fits the sans.'],
+      ['Fira Sans', 'Fira Code', 'Ligatures: => and != show as one symbol.']] },
+  { id: 'jp', label: 'Japanese and more', ex: 'Many languages', glyph: 'あ',
+    head: '色の組み合わせ', body: '和田三造『配色総鑑』1933. Colors that work together.',
+    pairs: [['Noto Sans JP', 'Noto Sans JP', 'Japanese and Latin. The Noto family covers most languages.'],
+      ['Noto Serif JP', 'Noto Serif JP', 'Mincho (serif) style for long or formal text.'],
+      ['Zen Kaku Gothic New', 'Zen Kaku Gothic New', 'Gothic (sans) style with a soft, modern feel.']] },
+];
+let typeUse = 'read', deckPair = 0, scaleRatio = 1.25, lineH = 1.5, weight = 400;
+$('uses').innerHTML = USES.map(u => `<button class="use" data-use="${u.id}" aria-pressed="false"><b style="font-family:${esc(stack(u.pairs[0][0]))}">${u.glyph}</b><span>${u.label}</span><small>${u.ex}</small></button>`).join('');
+$('uses').onclick = e => { const b = e.target.closest('[data-use]'); if (b) { typeUse = b.dataset.use; deckPair = 0; renderSpecs(); } };
+$('tSample').oninput = () => renderSpecs();
+
+// Your color in its first Wada palette with 3 or more colors
+function wadaPalette() {
+  const n = state.selected.combos.find(x => COMBOS[x].length >= 3) || state.selected.combos[0];
+  const cs = COMBOS[n];
+  return { n, hexes: cs.map(c => c === state.selected ? state.hex : c.hex), names: cs.map(c => c === state.selected ? 'Your color' : c.name), title: `Wada No. ${n} with your color`, num: n };
+}
+// A short deck: title, bullets, chart and quote. r = color roles, s = vision filter.
+function slidesHtml(r, s, [h, b], hexes) {
+  return `<div class="deck" style="--hf:${esc(stack(h))};--bf:${esc(stack(b))};--hw:${headWeight(h)}">
+    <div class="slide s-title" style="background:${s(r.accent)};color:${s(r.accentText)}"><small>Design review · 2026</small><h4>Colors that work together</h4><p>Studio team</p></div>
+    <div class="slide" style="background:${s(r.bg)};color:${s(r.text)}"><h4>What we learned</h4><ul style="--dot:${s(r.accent)}"><li>Fewer colors, more contrast</li><li>One font family for text</li><li>Big type reads from far away</li></ul></div>
+    <div class="slide" style="background:${s(r.bg)};color:${s(r.text)}"><h4>Visitors grew 42%</h4><div class="chart">${hexes.filter(x => x !== r.bg).map((x, i) => `<i style="height:${35 + i * 25}%;background:${s(x)}"></i>`).join('')}</div></div>
+    <div class="slide s-quote" style="background:${s(r.surface)};color:${s(r.surfaceText)}"><blockquote>“This fact makes color the most relative medium in art.”</blockquote><small>Josef Albers, 1963</small></div>
+  </div>`;
+}
+const SLIDE_CHECKS = r => [
+  ['Bullet text on slide', r.text, r.bg, 4.5, 'SC 1.4.3'],
+  ['Title slide text', r.accentText, r.accent, 4.5, 'projector'],
+  ['Quote text on slide', r.surfaceText, r.surface, 4.5, 'SC 1.4.3'],
+  ['Accent against slide', r.accent, r.bg, 3, 'SC 1.4.11'],
+];
+const checksTable = checks => `<table><tr><th>Check</th><th>Colors</th><th>Ratio</th><th>Needs</th><th>Result</th></tr>
+  ${checks.map(([name, fg, bg, need, sc]) => { const c = contrast(fg, bg); return `<tr><td>${name}</td><td><i style="background:${fg}"></i> on <i style="background:${bg}"></i></td>
+    <td>${ratio1(c)}:1</td><td>${need}:1 <small>${sc}</small></td><td class="${c >= need ? 'pass' : 'failc'}">${c >= need ? 'Pass' : 'Fail'}</td></tr>`; }).join('')}</table>`;
+
+function renderSpecs() {
+  const u = USES.find(x => x.id === typeUse), hex = state.hex, ok = toOklch(hex);
+  $$('#uses [data-use]').forEach(b => b.setAttribute('aria-pressed', b.dataset.use === typeUse));
+  loadFonts(...USES.map(x => x.pairs[0][0]), ...u.pairs.flat().filter(f => FONTS[f]));
+  $('tSample').closest('label').hidden = !!u.slides;
+  if (u.slides) {
+    const p = wadaPalette(), r = roles(p.hexes, false), pair = u.pairs[deckPair];
+    $('specs').className = 'deck-view';
+    $('specs').innerHTML = `<div class="deck-head"><div class="seg" role="group" aria-label="Font pairing">${u.pairs.map(([h, b], i) => `<button data-pair="${i}" class="${i === deckPair ? 'on' : ''}" aria-pressed="${i === deckPair}">${h === b ? h : `${h} + ${b}`}</button>`).join('')}</div>
+      <p class="spec-why">${pair[2]} Colors: ${esc(p.title)}.</p>
+      <div class="deck-actions"><button class="btn ghost" id="deckPreview">Test in Preview</button><button class="btn ghost" data-css="${deckPair}">Copy CSS</button></div></div>
+      ${slidesHtml(r, x => x, pair, p.hexes)}
+      <div class="deck-checks">${checksTable(SLIDE_CHECKS(r))}</div>`;
+    return;
+  }
+  const own = $('tSample').value.trim();
+  const grounds = [
+    { bg: '#fffdf9', fg: '#1d1b18', kick: inkOn(hex, '#fffdf9') },
+    { bg: fromOklch(0.95, Math.min(ok.C, 0.018), ok.h), fg: '#1d1b18' },
+    { bg: fromOklch(0.25, Math.min(ok.C * 0.6, 0.06), ok.h), fg: '#f4efe6', kick: fromOklch(0.84, Math.min(ok.C, 0.12), ok.h) },
+  ];
+  grounds[1].kick = inkOn(hex, grounds[1].bg);
+  $('specs').className = 'specs';
+  $('specs').innerHTML = u.pairs.map(([h, b, why], i) => {
+    const g = grounds[i], code = `<pre><span style="color:${g.kick}">const</span> accent = "${hex}";\n<span style="color:${g.kick}">if</span> (ratio >= 4.5) ship();</pre>`;
+    return `<article class="spec">
+      <div class="spec-art" style="background:${g.bg};color:${g.fg};--hf:${esc(stack(h))};--bf:${esc(stack(b))};--hw:${headWeight(h)}">
+        <small style="color:${g.kick}">${esc(u.label)}</small>
+        <h3>${esc(own || u.head)}</h3>
+        ${u.code ? code : `<p>${esc(u.body)}</p>`}
+        <div class="spec-ui">${u.ui ? `<span class="spec-btn" style="background:${hex};color:${textOn(hex)}">Save changes</span>` : ''}${u.glyphs ? `<span class="glyphs">${u.glyphs}</span>` : ''}</div>
+      </div>
+      <div class="spec-meta">
+        <div class="spec-names">${h === b ? fontLink(h) : `${fontLink(h)} <i>+</i> ${fontLink(b)}`}</div>
+        <p class="spec-why">${why}</p>
+        <button class="btn ghost" data-css="${i}">Copy CSS</button>
+      </div></article>`;
+  }).join('');
+}
+$('specs').onclick = e => {
+  const u = USES.find(x => x.id === typeUse);
+  const c = e.target.closest('[data-css]');
+  if (c) { const [h, b] = u.pairs[c.dataset.css]; return copy(fontCss(h, b), state.hex, 'Copied font CSS'); }
+  const p = e.target.closest('[data-pair]');
+  if (p) { deckPair = Number(p.dataset.pair); return renderSpecs(); }
+  if (e.target.closest('#deckPreview')) { mKind = 'slides'; mFont = `slides:${deckPair}`; openModal(wadaPalette(), 'preview'); }
+};
+
+// The rules, each with a small demo made from your color
+const RATIOS = [[1.2, 'Minor third'], [1.25, 'Major third'], [1.333, 'Perfect fourth'], [1.5, 'Perfect fifth'], [1.618, 'Golden ratio']];
+const STEPS = [['display', 4], ['h1', 3], ['h2', 2], ['h3', 1], ['body', 0], ['small', -1]];
+const MEASURE_TEXT = 'Short lines make the eye jump back too often, and long lines make it hard to find the next line. '.repeat(4);
+function renderType() {
+  renderSpecs();
+  const hex = state.hex, ink = inkOn(hex, '#fffdf9');
+  loadFonts('Source Serif 4', 'Inter', 'JetBrains Mono', 'Playfair Display', 'Roboto', 'Arimo', 'Source Sans 3', 'Space Grotesk');
+  // Serif, sans, mono, display
+  $('demoSerif').innerHTML = `<div class="voices">${[['Source Serif 4', 'Serif', 'classic, literary'], ['Inter', 'Sans', 'neutral, modern'], ['JetBrains Mono', 'Mono', 'technical'], ['Playfair Display', 'Display', 'loud, for titles']]
+    .map(([f, n, v], i) => `<div><b style="font-family:${esc(stack(f))};${i === 0 ? `color:${ink}` : ''}">Ag</b><span>${n}</span><small>${v}</small></div>`).join('')}</div>`;
+  // Helvetica and free look-alikes
+  $('demoHelv').innerHTML = `<div class="lookalike">${[['Helvetica', 'Helvetica, if your device has it', 'Helvetica, Arial, sans-serif'], ['Inter', 'Inter · free', stack('Inter')], ['Roboto', 'Roboto · free', stack('Roboto')], ['Arimo', 'Arimo · free, same widths as Arial', stack('Arimo')], ['System', 'system-ui · no download', stack('system-ui')]]
+    .map(([n, label, fam]) => `<div><b style="font-family:${esc(fam)}">Rag Grotesque 1957</b><small>${label}</small></div>`).join('')}</div>`;
+  // Modular scale
+  $('demoScale').innerHTML = `<div class="seg ratios" role="group" aria-label="Ratio">${RATIOS.map(([r, n]) => `<button data-ratio="${r}" title="${n}" class="${r === scaleRatio ? 'on' : ''}" aria-pressed="${r === scaleRatio}">${r}</button>`).join('')}</div>
+    <div class="steps">${STEPS.map(([n, k]) => { const px = 16 * scaleRatio ** k; return `<div><small>${n} · ${px.toFixed(1)}px</small><b style="font-size:${px}px;${k === 4 ? `color:${ink}` : ''}">Color and type</b></div>`; }).join('')}</div>
+    <button class="btn ghost" id="copyType">Copy as CSS</button>`;
+  // Line length
+  $('demoMeasure').innerHTML = `<div class="measure">${[[25, 'Too short', 'no'], [66, 'Good', 'ok'], [110, 'Too long', 'no']].map(([n, t, v]) => `<div class="${v}"><p aria-hidden="true" style="width:${n}ch">${MEASURE_TEXT}</p><small>${v === 'ok' ? '✓' : '✕'} ${n} characters · ${t}</small></div>`).join('')}</div>`;
+  // Line height
+  $('demoLeading').innerHTML = `<p class="leading" id="leadText" style="line-height:${lineH}">Wada put colors side by side so that each one looks better. Space between lines does the same for words: it helps the eye find the next line.</p>
+    <label class="slider"><span>Line height</span><input type="range" id="leadRange" min="1" max="2.2" step="0.05" value="${lineH}"><b id="leadOut"></b></label>`;
+  leadLabel();
+  // Pairs
+  const pairDemo = [['Playfair Display', 'Source Sans 3', 700, 'ok', 'Clear contrast'], ['Inter', 'Roboto', 700, 'no', 'Too similar'], ['Inter', 'Inter', 800, 'ok', 'One family, two weights']];
+  $('demoPair').innerHTML = `<div class="rel pairs">${pairDemo.map(([h, b, w, v, t]) => `<div class="${v}"><div class="pair-box"><b style="font-family:${esc(stack(h))};font-weight:${w};color:${ink}">Spring</b><p style="font-family:${esc(stack(b))}">Colors of one season</p><span>${h} + ${b}</span></div><small>${v === 'ok' ? '✓' : '✕'} ${t}</small></div>`).join('')}</div>`;
+  // Type on color
+  const rows = [['Body · 16px', 16, 400, 4.5], ['Bold · 19px', 19, 700, 3], ['Large · 24px', 24, 400, 3]];
+  $('demoOnColor').innerHTML = `<div class="oncolor">${[['#fffdf9', hex, 'Your color on white'], [hex, textOn(hex), `${textOn(hex) === '#ffffff' ? 'White' : 'Black'} on your color`]].map(([bg, fg, cap]) => {
+    const r = contrast(fg, bg);
+    return `<div style="background:${bg};color:${fg}"><small class="cap">${cap} · ${ratio1(r)}:1</small>${rows.map(([n, px, w, need]) => `<p style="font-size:${px}px;font-weight:${w}">${n}<span class="${r >= need ? 'pass' : 'failc'}">${r >= need ? '✓' : '✕'} ${need}:1</span></p>`).join('')}</div>`;
+  }).join('')}</div>`;
+  // Slides from far away
+  const p = wadaPalette(), rr = roles(p.hexes, false);
+  $('demoSlides').innerHTML = `<div class="far" style="background:${rr.bg};color:${rr.text}">${[[12, 'no'], [18, 'no'], [24, 'ok'], [36, 'ok']].map(([pt, v]) => `<p style="font-size:calc(${pt} / 845 * 100cqw)"><span class="${v === 'ok' ? 'pass' : 'failc'}">${v === 'ok' ? '✓' : '✕'}</span> ${pt} pt text on a slide</p>`).join('')}</div>`;
+  // Variable font weight
+  $('demoWeight').innerHTML = `<div class="weight"><b id="wSample" style="font-weight:${weight};color:${ink}">Aa</b><label class="slider"><span>Weight</span><input type="range" id="wRange" min="100" max="900" step="1" value="${weight}"><b id="wOut">${weight}</b></label><small>Inter: one variable file holds every weight from 100 to 900.</small></div>`;
+}
+function leadLabel() {
+  $('leadOut').textContent = `${lineH.toFixed(2)} · ${lineH < 1.3 ? 'too tight' : lineH > 1.75 ? 'too loose' : 'good'}`;
+}
+$('page-type').addEventListener('input', e => {
+  if (e.target.id === 'leadRange') { lineH = Number(e.target.value); $('leadText').style.lineHeight = lineH; leadLabel(); }
+  if (e.target.id === 'wRange') { weight = Number(e.target.value); $('wSample').style.fontWeight = weight; $('wOut').textContent = weight; }
+});
+$('page-type').addEventListener('click', e => {
+  const r = e.target.closest('[data-ratio]');
+  if (r) { scaleRatio = Number(r.dataset.ratio); renderType(); }
+  if (e.target.closest('#copyType')) copy(`:root {\n${STEPS.map(([n, k]) => `  --text-${n}: ${+(scaleRatio ** k).toFixed(3)}rem;`).join('\n')}\n}`, state.hex, 'Copied type scale');
+});
+
 // ---------- Preview and export ----------
 const modal = $('modal');
 let current = null; // { hexes, names, title }
@@ -487,10 +710,25 @@ function roles(hexes, dark) {
   const surfaceText = [text, ...hexes, '#000000', '#ffffff'].find(h => contrast(h, surface) >= 4.5) || textOn(surface);
   return { bg, text, accent, accentText, surface, surfaceText };
 }
+let mKind = 'site', mFont = '';
+$('mFont').innerHTML = `<option value="">Fonts: Fraunces + DM Sans</option>` + USES.map(u => `<optgroup label="${u.label}">${u.pairs.map(([h, b], i) => `<option value="${u.id}:${i}">${h === b ? h : `${h} + ${b}`}</option>`).join('')}</optgroup>`).join('');
+function previewFonts() {
+  if (!mFont) return ['Fraunces', 'DM Sans'];
+  const [id, i] = mFont.split(':');
+  return USES.find(u => u.id === id).pairs[i];
+}
 function renderPreview() {
   const vision = $('mVision').value, r = roles(current.hexes, $('mDark').checked);
-  const s = h => simulate(h, vision);
-  $('mSite').innerHTML = `<div class="site" style="background:${s(r.bg)};color:${s(r.text)}">
+  const s = h => simulate(h, vision), fonts = previewFonts();
+  loadFonts(fonts[0], fonts[1]);
+  $('mFont').value = mFont;
+  $$('[data-kind]').forEach(b => { b.classList.toggle('on', b.dataset.kind === mKind); b.setAttribute('aria-pressed', b.dataset.kind === mKind); });
+  if (mKind === 'slides') {
+    $('mSite').innerHTML = slidesHtml(r, s, fonts, current.hexes);
+    $('mChecks').innerHTML = checksTable(SLIDE_CHECKS(r)) + `<p class="note">Projectors lower contrast, so the title slide also needs 4.5:1. Text sizes follow 36pt titles and 24pt text on a 16:9 slide.</p>`;
+    return;
+  }
+  $('mSite').innerHTML = `<div class="site" style="background:${s(r.bg)};color:${s(r.text)};--hf:${esc(stack(fonts[0]))};--bf:${esc(stack(fonts[1]))};--hw:${headWeight(fonts[0])}">
     <div class="site-nav"><b>Studio</b><span>Work</span><span>About</span><span class="site-pill" style="border-color:${s(r.accent)}">Contact</span></div>
     <div class="site-body">
       <div><h4>Colors that work together</h4>
@@ -510,9 +748,7 @@ function renderPreview() {
   let minD = Infinity;
   const sim = current.hexes.map(h => toLab(s(h)));
   for (let i = 0; i < sim.length; i++) for (let j = i + 1; j < sim.length; j++) minD = Math.min(minD, dist(sim[i], sim[j]));
-  $('mChecks').innerHTML = `<table><tr><th>Check</th><th>Colors</th><th>Ratio</th><th>Needs</th><th>Result</th></tr>
-    ${checks.map(([name, fg, bg, need, sc]) => { const c = contrast(fg, bg); return `<tr><td>${name}</td><td><i style="background:${fg}"></i> on <i style="background:${bg}"></i></td>
-      <td>${ratio1(c)}:1</td><td>${need}:1 <small>${sc}</small></td><td class="${c >= need ? 'pass' : 'failc'}">${c >= need ? 'Pass' : 'Fail'}</td></tr>`; }).join('')}</table>
+  $('mChecks').innerHTML = `${checksTable(checks)}
     <p class="note">Contrast follows WCAG 2.2 and uses the true colors. ${vision === 'normal' ? '' : `For this vision type, the two closest palette colors are ΔE ${minD.toFixed(0)} apart${minD < 12 ? ', which can be hard to tell apart. Do not use color alone to show meaning.' : ', which is easy to tell apart.'}`}</p>`;
 }
 const slugify = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'color';
@@ -549,6 +785,8 @@ function renderExport() {
 $$('[data-mtab]').forEach(b => b.onclick = () => setTab(b.dataset.mtab));
 $$('[data-fmt]').forEach(b => b.onclick = () => { fmt = b.dataset.fmt; renderExport(); });
 $('mVision').onchange = $('mDark').onchange = renderPreview;
+$('mFont').onchange = () => { mFont = $('mFont').value; renderPreview(); };
+$$('[data-kind]').forEach(b => b.onclick = () => { mKind = b.dataset.kind; renderPreview(); });
 $('mCopy').onclick = () => copy($('mCode').textContent, current.hexes[0], 'Copied code');
 $('mClose').onclick = () => modal.close();
 $('mSave').onclick = () => toggleSave(current);
@@ -667,7 +905,8 @@ document.addEventListener('click', e => {
   const goto = t.closest('[data-goto]');
   if (goto) {
     e.preventDefault();
-    if (state.page !== 'guide') location.hash = 'guide';
+    const page = $(goto.dataset.goto).closest('[data-page]').dataset.page;
+    if (state.page !== page) location.hash = page;
     setTimeout(() => { const el = $(goto.dataset.goto); if (el.tagName === 'DETAILS') el.open = true; el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, 50);
     return;
   }

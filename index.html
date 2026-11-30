@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Color Combinations · From Wada's 1933 dictionary to modern color science</title>
-<meta name="description" content="Pick one color. Get palettes from Sanzo Wada's 1933 dictionary, color-wheel harmonies and tonal scales, with contrast and color-blindness checks. A visual guide to color rules from Goethe to WCAG, with credit to every source.">
+<title>Color &amp; Type · Palettes, fonts and design rules for designers</title>
+<meta name="description" content="Pick one color. Get palettes from Sanzo Wada's 1933 dictionary, color-wheel harmonies, free font pairings for each kind of project, and previews on a website and on slides, with contrast and color-blindness checks. Visual guides to color and type, with credit to every source.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=DM+Sans:wght@400;500;600&family=DM+Mono&display=swap" rel="stylesheet">
@@ -16,11 +16,12 @@
 <nav class="spine" id="spine" aria-label="All 159 colors in Wada's book. Choose one to use it."></nav>
 
 <div class="topbar">
-  <a class="brand" href="#find"><i></i>Color Combinations</a>
+  <a class="brand" href="#find"><i></i>Color &amp; Type</a>
   <div class="tabs">
     <a href="#find" data-tab="find">Find</a>
     <a href="#browse" data-tab="browse">Browse</a>
     <a href="#generate" data-tab="generate">Generate</a>
+    <a href="#type" data-tab="type">Type</a>
     <a href="#guide" data-tab="guide">Guide</a>
     <a href="#saved" data-tab="saved" id="savedTab" title="Saved palettes" aria-label="Saved palettes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></svg><span id="savedCount"></span></a>
   </div>
@@ -28,9 +29,9 @@
 
 <header class="hero" id="hero">
   <div class="hero-text">
-    <p class="kicker">Sanzo Wada · 1933</p>
+    <p class="kicker">Color and type for designers</p>
     <h1>Start with one color.<br><em>Leave with a palette.</em></h1>
-    <p class="lede">Palettes from Sanzo Wada's <i>A Dictionary of Color Combinations</i>, plus color-wheel harmonies and a visual guide.</p>
+    <p class="lede">Palettes from Sanzo Wada's <i>A Dictionary of Color Combinations</i>, color-wheel harmonies, fonts that fit, and visual guides to color and type.</p>
     <details class="about">
       <summary>About the book</summary>
       <div class="about-card">
@@ -66,8 +67,8 @@
   <div class="intro" id="intro" hidden>
     <ol>
     <li><i class="i-pick"></i><b>Pick a color</b><span>Tap the circle, type a hex code or use an image</span></li>
-    <li><i class="i-pal"></i><b>Get palettes</b><span>From Wada's book, or new harmonies</span></li>
-    <li><i class="i-take"></i><b>Take them with you</b><span>Save the ones you like, preview them, export to code or Figma</span></li>
+    <li><i class="i-pal"></i><b>Get palettes and fonts</b><span>From Wada's book, new harmonies, and free fonts for your project</span></li>
+    <li><i class="i-take"></i><b>Take them with you</b><span>Save the ones you like, preview them on a website or slides, export to code or Figma</span></li>
     </ol>
     <button id="introClose" aria-label="Hide these steps" title="Hide these steps">✕</button>
   </div>
@@ -175,10 +176,167 @@
   </section>
 </div>
 
+<!-- ============ TYPE ============ -->
+<div data-page="type" id="page-type" hidden>
+  <section>
+    <div class="combo-head">
+      <div>
+        <p class="kicker">Free fonts from Google Fonts</p>
+        <h2 class="title">What are you making?</h2>
+      </div>
+      <div class="controls">
+        <label class="sample-field"><input type="text" id="tSample" placeholder="Try your own headline" aria-label="Try your own headline" maxlength="60"></label>
+      </div>
+    </div>
+    <div class="uses" id="uses"></div>
+    <div class="specs" id="specs"></div>
+  </section>
+
+  <section class="guide-intro">
+    <p class="kicker">A visual guide</p>
+    <h2 class="title big">Type rules, <em>tried on your color.</em></h2>
+  </section>
+
+  <article class="chapter" id="ty-serif">
+    <div class="ch-text">
+      <p class="kicker">Arditi &amp; Cho 2005</p>
+      <h2 class="title">Serif or sans?</h2>
+      <p class="idea">On screens, both read well. Choose by voice and by size.</p>
+      <p class="tip"><b>Try it</b> Serif for long, calm reading. Sans for apps and small text. Mono for code.</p>
+      <details><summary>Read more</summary>
+        <p>Serifs are the small strokes at the ends of letters. People often say that serifs help reading on paper and hurt it on screens. Arditi and Cho (2005) changed only the serifs of a font and found no difference in legibility. On today's sharp screens, the size of the small letters (x-height), the spacing and the weight are more important. So choose the voice: a serif feels classic and literary, a sans feels neutral and modern, a mono feels technical, and a display font is loud and only for large titles.</p>
+      </details>
+    </div>
+    <div class="demo" id="demoSerif"></div>
+  </article>
+
+  <article class="chapter" id="ty-helv">
+    <div class="ch-text">
+      <p class="kicker">Miedinger &amp; Hoffmann 1957</p>
+      <h2 class="title">Helvetica, but free</h2>
+      <p class="idea">Helvetica needs a paid web license. Inter, Roboto and Arimo give a similar neutral look.</p>
+      <p class="tip"><b>Try it</b> For no download at all, use <code>system-ui</code>. Apple devices show San Francisco, Windows shows Segoe UI.</p>
+      <details><summary>Read more</summary>
+        <p>Max Miedinger and Eduard Hoffmann made Helvetica in 1957 at the Haas foundry in Switzerland. It is a "neo-grotesque" sans: plain, closed letters with a neutral voice. Monotype sells the web license. Apple devices have it installed, most other devices do not. Arimo has the same letter widths as Arial, so text does not move when the font loads. Inter has taller small letters, so it is easier to read at small sizes.</p>
+      </details>
+    </div>
+    <div class="demo" id="demoHelv"></div>
+  </article>
+
+  <article class="chapter" id="ty-scale">
+    <div class="ch-text">
+      <p class="kicker">Tim Brown 2011 · modular scale</p>
+      <h2 class="title">A scale for sizes</h2>
+      <p class="idea">Body text at 16px or more. Make each heading larger by the same ratio.</p>
+      <p class="tip"><b>Try it</b> 1.2 or 1.25 for apps. 1.333 or more for editorial pages.</p>
+      <details><summary>Read more</summary>
+        <p>A modular scale multiplies a base size by one ratio again and again, as musical intervals do. The sizes then feel related. Tim Brown described this for the web in "More Meaningful Typography" (2011). Matthew Butterick suggests 15 to 25 pixels for body text in a web browser. On phones, use smaller ratios, because large headings fill the screen.</p>
+      </details>
+    </div>
+    <div class="demo" id="demoScale"></div>
+  </article>
+
+  <article class="chapter" id="ty-measure">
+    <div class="ch-text">
+      <p class="kicker">Bringhurst 1992</p>
+      <h2 class="title">Line length</h2>
+      <p class="idea">45 to 75 characters per line. About 66 is best.</p>
+      <p class="tip"><b>Try it</b> In CSS, set <code>max-width: 66ch</code> on paragraphs.</p>
+      <details><summary>Read more</summary>
+        <p>Short lines make the eye jump back too often. Long lines make it hard to find the start of the next line. Robert Bringhurst gives 45 to 75 characters for one column of text, with 66 as the ideal. On phones, 35 to 50 characters is normal. In CSS, 1ch is the width of the zero, so 66ch is close to 66 characters.</p>
+      </details>
+    </div>
+    <div class="demo" id="demoMeasure"></div>
+  </article>
+
+  <article class="chapter" id="ty-leading">
+    <div class="ch-text">
+      <p class="kicker">W3C · WCAG 2.2 · SC 1.4.12</p>
+      <h2 class="title">Space between lines</h2>
+      <p class="idea">Body text: line height near 1.5. Large headings: 1.1 to 1.25.</p>
+      <p class="tip"><b>Try it</b> Your page must still work when a reader sets line height 1.5 and letter spacing 0.12em.</p>
+      <details><summary>Read more</summary>
+        <p>Long lines need more space between them, and large text needs less. WCAG 2.2 (SC 1.4.12, Text Spacing) says that no content can be lost when users set line height to 1.5 times the font size, space after paragraphs to 2 times, letter spacing to 0.12 times and word spacing to 0.16 times. So do not give text boxes a fixed height.</p>
+      </details>
+    </div>
+    <div class="demo" id="demoLeading"></div>
+  </article>
+
+  <article class="chapter" id="ty-pair">
+    <div class="ch-text">
+      <p class="kicker">Common practice</p>
+      <h2 class="title">Pairing fonts</h2>
+      <p class="idea">Use two families at most. Pair fonts that are clearly different.</p>
+      <p class="tip"><b>Try it</b> One family with two weights is the safest pair.</p>
+      <details><summary>Read more</summary>
+        <p>Two fonts that are almost the same look like a mistake, as two colors that are almost the same do (see "Order and harmony" in the color guide). Pair a serif with a sans, or a display font with a plain text font. Fonts with similar x-heights and similar widths look calm together. Superfamilies such as Source Serif and Source Sans, or IBM Plex, were made to pair.</p>
+      </details>
+    </div>
+    <div class="demo" id="demoPair"></div>
+  </article>
+
+  <article class="chapter" id="ty-color">
+    <div class="ch-text">
+      <p class="kicker">W3C · WCAG 2.2 · SC 1.4.3</p>
+      <h2 class="title">Type on color</h2>
+      <p class="idea">Normal text needs 4.5:1. Large or bold text needs 3:1.</p>
+      <p class="tip"><b>Try it</b> If your color fails for body text, use it only for large headings and buttons.</p>
+      <details><summary>Read more</summary>
+        <p>WCAG calls text "large" at 24px, or at 18.66px when it is bold. Thin weights (300 or less) look lighter than their contrast number says, so use 400 or more for body text. The demo shows your color as text on white, and black or white text on your color.</p>
+      </details>
+    </div>
+    <div class="demo" id="demoOnColor"></div>
+  </article>
+
+  <article class="chapter" id="ty-slides">
+    <div class="ch-text">
+      <p class="kicker">Presentation practice</p>
+      <h2 class="title">Type for slides</h2>
+      <p class="idea">Titles 36pt or more. Text 24pt or more. Six lines at most.</p>
+      <p class="tip"><b>Try it</b> Choose <i>Slides and talks</i> at the top of this page to see a deck in your colors.</p>
+      <details><summary>Read more</summary>
+        <p>People read slides from far away, and projectors make colors paler and contrast lower. So aim for 4.5:1 even for big text, and avoid thin weights. Install the fonts on the computer that shows the deck, or embed them: in PowerPoint, turn on "Embed fonts" in the save options. Google Slides has Google Fonts built in (Fonts, then More fonts).</p>
+      </details>
+    </div>
+    <div class="demo" id="demoSlides"></div>
+  </article>
+
+  <article class="chapter" id="ty-load">
+    <div class="ch-text">
+      <p class="kicker">CSS Fonts 4 · variable fonts</p>
+      <h2 class="title">Load fonts fast</h2>
+      <p class="idea">Load two families and only the weights you use.</p>
+      <p class="tip"><b>Try it</b> Add <code>display=swap</code>, so text shows at once in a fallback font.</p>
+      <details><summary>Read more</summary>
+        <p>A variable font holds every weight in one file. Static fonts need one file for each weight. Google Fonts sends the files from Google's servers. In 2022, a court in Munich, Germany, ruled that this sent a visitor's IP address to Google without consent, which broke the GDPR. If you have visitors in the EU, download the fonts and host them on your own server. Google Fonts uses open licenses (mostly the SIL Open Font License), so you can do this.</p>
+      </details>
+    </div>
+    <div class="demo" id="demoWeight"></div>
+  </article>
+
+  <details class="sources" id="typeSources">
+    <summary><span class="title">Sources and credits</span><span class="note">11 works · open the list</span></summary>
+    <ul>
+      <li><b>Google Fonts</b>, <a href="https://fonts.google.com">fonts.google.com</a>. Each font name on this page links to its Google Fonts page, which names its designers and license.</li>
+      <li><b>Robert Bringhurst</b>, <i>The Elements of Typographic Style</i>, Hartley &amp; Marks, 1992.</li>
+      <li><b>Matthew Butterick</b>, <a href="https://practicaltypography.com/">Practical Typography</a>.</li>
+      <li><b>Tim Brown</b>, <a href="https://alistapart.com/article/more-meaningful-typography/">"More Meaningful Typography"</a>, <i>A List Apart</i>, 2011.</li>
+      <li><b>Aries Arditi and Jianna Cho</b>, <a href="https://doi.org/10.1016/j.visres.2005.06.013">"Serifs and font legibility"</a>, <i>Vision Research</i> 45(23), 2005.</li>
+      <li><b>Max Miedinger and Eduard Hoffmann</b>, Helvetica, Haas Type Foundry, 1957.</li>
+      <li><b>Braille Institute</b>, <a href="https://www.brailleinstitute.org/freefont/">Atkinson Hyperlegible</a>, 2019.</li>
+      <li><b>W3C</b>, <a href="https://www.w3.org/TR/WCAG22/">WCAG 2.2</a>: SC 1.4.3 Contrast (Minimum) and SC 1.4.12 Text Spacing.</li>
+      <li><b>W3C</b>, <a href="https://www.w3.org/TR/css-fonts-4/">CSS Fonts Module Level 4</a> (font-display, variable fonts).</li>
+      <li><b>Landgericht München I</b>, judgment 3 O 17493/20, 20 January 2022 (Google Fonts and the GDPR).</li>
+      <li><b>Josef Albers</b>, <i>Interaction of Color</i>, Yale University Press, 1963 (the quote on the sample slide).</li>
+    </ul>
+    <p class="note">This site is a study tool. It summarizes each source in our own words. Please read the originals.</p>
+  </details>
+</div>
+
 <!-- ============ GUIDE ============ -->
 <div data-page="guide" hidden>
   <section class="guide-intro">
-    <p class="kicker">A visual guide</p>
+    <p class="kicker">A visual guide to color · <a href="#type" data-goto="ty-serif">guide to type</a></p>
     <h2 class="title big">Two hundred years of color rules, <em>tried on your color.</em></h2>
     <ol class="timeline" id="timeline"></ol>
   </section>
@@ -309,7 +467,7 @@
       <p class="idea">4.5:1 for text. 3:1 for large text, icons and controls.</p>
       <p class="tip"><b>Try it</b> Never use color alone to show meaning. Add text or an icon.</p>
       <details><summary>Read more</summary>
-        <p>WCAG measures contrast from 1:1 to 21:1. AA needs 4.5:1 for normal text, AAA needs 7:1. Large text is 24px, or 18.66px bold. A newer method, APCA, was proposed for WCAG 3, but it is not part of any standard now, and the W3C says the WCAG 3 contrast method is not decided yet. For real projects, use WCAG 2.2.</p>
+        <p>WCAG measures contrast from 1:1 to 21:1. AA needs 4.5:1 for normal text, AAA needs 7:1. Large text is 24px, or 18.66px bold. A newer method, APCA, was proposed for WCAG 3, but it is not part of any standard now, and the W3C says the WCAG 3 contrast method is not decided yet. For real projects, use WCAG 2.2. For text sizes and weights, see <a href="#type" data-goto="ty-color">Type on color</a>.</p>
       </details>
     </div>
     <div class="demo" id="demoContrast"></div>
@@ -356,7 +514,7 @@
 </main>
 
 <footer>
-  <p>Palettes by Sanzo Wada (1933). Data by <a href="https://github.com/mattdesl/dictionary-of-colour-combinations">Matt DesLauriers</a> (MIT). Rules from the people in the <a href="#guide" data-goto="sources">sources</a>. <a href="https://github.com/tilakp/color-dictionary">Code on GitHub</a>.</p>
+  <p>Palettes by Sanzo Wada (1933). Data by <a href="https://github.com/mattdesl/dictionary-of-colour-combinations">Matt DesLauriers</a> (MIT). Rules from the people in the <a href="#guide" data-goto="sources">color</a> and <a href="#type" data-goto="typeSources">type</a> sources. Fonts from <a href="https://fonts.google.com">Google Fonts</a> (open licenses). <a href="https://github.com/tilakp/color-dictionary">Code on GitHub</a>.</p>
 </footer>
 
 <dialog id="modal" aria-labelledby="mTitle">
@@ -386,6 +544,8 @@
         <option value="achromatopsia">Achromatopsia (no color)</option>
       </select>
       <label class="switch"><input type="checkbox" id="mDark"><span></span>Dark background</label>
+      <div class="seg" role="group" aria-label="Preview as"><button data-kind="site" class="on" aria-pressed="true">Website</button><button data-kind="slides" aria-pressed="false">Slides</button></div>
+      <select id="mFont" aria-label="Fonts"></select>
     </div>
     <div id="mSite"></div>
     <div id="mChecks"></div>

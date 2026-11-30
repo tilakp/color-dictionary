@@ -1,8 +1,8 @@
-# Color Combinations
+# Color & Type
 
 **Live site: https://tilakp.github.io/color-dictionary/**
 
-Pick one color. Get palettes from Sanzo Wada's *A Dictionary of Color Combinations* (配色総鑑, 1933–34), color-wheel harmonies and tonal scales, all checked for contrast and color blindness. A guide explains the color rules behind them, from Goethe to WCAG, and credits each source.
+A free color and type tool for designers. Pick one color. Get palettes from Sanzo Wada's *A Dictionary of Color Combinations* (配色総鑑, 1933–34), color-wheel harmonies, tonal scales and free font pairings for the kind of thing you make. Preview them on a sample website or a slide deck, with contrast and color-blindness checks. Two visual guides explain the rules of color and type, and credit each source.
 
 ![Screenshot of the site](docs/screenshot.png)
 
@@ -16,10 +16,12 @@ Pick one color. Get palettes from Sanzo Wada's *A Dictionary of Color Combinatio
 
 **Guide:** a timeline and 11 short chapters with live demos that use your color: Munsell and Ostwald, Wada's ten patterns, Chevreul and Albers, Itten's seven contrasts, Moon & Spencer and Ou & Luo, color-wheel harmonies, PCCS and Kobayashi, the 60-30-10 rule, CIELAB and OKLCH, WCAG 2.2 contrast, and color vision deficiency.
 
+**Type:** choose what you are making (long reading, apps and UI, slides and talks, headlines, brand and marketing, easy to read, code and data, Japanese and more). Each choice shows 3 pairings of free Google Fonts as live samples in your color, with a link to each font and a "Copy CSS" button (`@import` plus `font-family` rules). You can type your own headline. *Slides and talks* shows a 4-slide deck (title, bullets, chart, quote) in your color's Wada palette, with contrast checks. Below it, a type guide with live demos: serif or sans, free alternatives to Helvetica, a modular scale (copy as CSS), line length, line height (WCAG text spacing), pairing fonts, type on color, type for slides and loading fonts (with the GDPR note on Google Fonts).
+
 **On every palette:**
 - Wada pattern label in plain words (Similar or Contrasting, with a Light, Dark, Pale, Deep or Mixed tone; Wada calls Mixed "Pan"). Wada did not label his palettes, so the site estimates it. The tooltip explains the label.
 - Readability of the best text pair (Readable, Large text or Low contrast), with the WCAG 2.2 level in the tooltip, and Wada's palette number (No. 160)
-- **Preview in UI:** a sample website in the palette, with WCAG checks and simulations of protanopia, deuteranopia, tritanopia and achromatopsia
+- **Preview:** a sample website or a slide deck in the palette, in any of the font pairings, with WCAG checks and simulations of protanopia, deuteranopia, tritanopia and achromatopsia
 - **Export:** CSS variables, Tailwind v4 `@theme`, W3C design tokens (JSON) or SVG, to copy or download
 - "Wada proportions" (unequal areas) and a poster view
 
@@ -56,6 +58,8 @@ python3 -m http.server
 - Color data: [mattdesl/dictionary-of-colour-combinations](https://github.com/mattdesl/dictionary-of-colour-combinations), MIT License. See [LICENSE-data.md](LICENSE-data.md).
 - Wada's rules are summarized from his commentary "概説と其活用" (Overview and How to Use It).
 - The guide summarizes Goethe, Chevreul, Munsell, Ostwald, the CIE, Moon & Spencer, Itten, Albers, the Japan Color Research Institute (PCCS), Kobayashi, Ou & Luo, Machado, Oliveira & Fernandes (color-blindness model), Björn Ottosson (Oklab) and the W3C (WCAG 2.2). The full list with links is in the "Sources and credits" section of the Guide.
+- The type guide summarizes Robert Bringhurst, Matthew Butterick, Tim Brown, Arditi & Cho, the W3C (WCAG 2.2, CSS Fonts 4) and others. The full list is in "Sources and credits" on the Type page.
+- Fonts: [Google Fonts](https://fonts.google.com), under open licenses (mostly the SIL Open Font License). The site loads them from Google's servers.
 
 Screen colors are approximations of the printed book.
 
