@@ -39,3 +39,7 @@ python3 -m http.server
 - Wada's rules are summarized from his commentary "概説と其活用" (Overview and How to Use It).
 
 Screen colors are approximations of the printed book.
+
+## License
+
+The site code is under the [MIT License](LICENSE). The color data in `colors.js` is under its own MIT License, see [LICENSE-data.md](LICENSE-data.md).
