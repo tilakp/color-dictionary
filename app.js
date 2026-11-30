@@ -67,11 +67,11 @@ function setColor(hex, fromDictionary) {
   root.setProperty('--accent-ink', inkOn(hex));
   // Safari limits replaceState calls, and the picker fires many events: update the URL after a pause
   clearTimeout(urlTimer);
-  urlTimer = setTimeout(() => { urlTimer = 0; history.replaceState(null, '', shareUrl()); }, 250);
+  urlTimer = setTimeout(() => { urlTimer = 0; history.replaceState(history.state, '', shareUrl()); }, 250);
   // At most one render per 16 ms (about one per frame) while the picker is dragged
   if (!frame) frame = setTimeout(() => { frame = 0; renderSpine(); updateWorkDots(); renderPage(true); }, 16);
 }
-let frame = 0, urlTimer = 0, introSeen = false;
+let frame = 0, urlTimer = 0, scrollTimer = 0, introSeen = false;
 try { introSeen = localStorage.getItem('intro-seen') === '1'; } catch {}
 const shareUrl = () => `${location.pathname}?c=${state.hex.slice(1)}${picked ? `&p=${paletteCode(picked)}` : ''}${picked || location.hash === '#design' ? `&d=${designParam()}` : ''}${location.hash}`;
 // The accent made dark enough to read as text on the page (4.5:1 or more), same hue
@@ -114,16 +114,26 @@ function renderPage(fromColor) {
 }
 // popstate fires for hash changes and for Back/Forward between ?c= values
 window.addEventListener('popstate', () => {
+  // A save that is still waiting belongs to the view we left: drop it
+  clearTimeout(scrollTimer);
   const h = location.hash.slice(1);
   if (h && !PAGES.includes(h)) return;
   const c = new URLSearchParams(location.search).get('c');
   if (urlTimer) {
     // A color change is not in the URL yet (tab clicked during the delay): write it now, keep the color
     clearTimeout(urlTimer); urlTimer = 0;
-    history.replaceState(null, '', shareUrl());
+    history.replaceState(history.state, '', shareUrl());
   } else if (c && /^[0-9a-f]{6}$/i.test(c) && '#' + c.toLowerCase() !== state.hex) setColor('#' + c.toLowerCase());
-  showPage(); window.scrollTo({ top: 0 });
+  showPage();
+  // Wait for the render of a color change (16 ms) before the scroll
+  const y = history.state?.y || 0;
+  setTimeout(() => window.scrollTo({ top: y, behavior: 'instant' }), 40);
 });
+// Each history entry keeps its scroll position (saved when scrolling stops, and before a link changes the view)
+history.scrollRestoration = 'manual';
+const saveScroll = () => { clearTimeout(scrollTimer); history.replaceState({ ...history.state, y: Math.round(scrollY) }, ''); };
+window.addEventListener('scroll', () => { clearTimeout(scrollTimer); scrollTimer = setTimeout(saveScroll, 300); }, { passive: true });
+document.addEventListener('click', e => { if (e.target.closest('a[href^="#"]')) saveScroll(); }, true);
 
 // ---------- Spine: every color, sorted by hue ----------
 const spineOrder = [...COLORS].sort((a, b) => {
@@ -742,13 +752,24 @@ function rolesOn(bg, hexes) {
 let picked = null;
 const design = { format: 'slides', theme: 'light', font: '', vision: 'normal' };
 const FORMAT_FONT = { slides: 'slides:0', poster: 'edit:0', site: 'ui:0' };
+const FORMATS = [['slides', 'Slides', '4-slide deck'], ['poster', 'Poster', '3 layouts'], ['site', 'Website', 'Landing page']];
+// A small picture of each format, drawn in the palette colors
+function formatIcon(f, hexes) {
+  const [a, b = a, c = b] = hexes;
+  const shape = {
+    slides: `<rect x="2" y="8" width="44" height="26" rx="3" fill="${a}"/><rect x="8" y="15" width="18" height="4" rx="1" fill="${c}"/><rect x="8" y="22" width="12" height="3" rx="1" fill="${c}"/><rect x="32" y="8" width="14" height="26" fill="${b}"/>`,
+    poster: `<rect x="11" y="2" width="26" height="38" rx="3" fill="${a}"/><circle cx="29" cy="14" r="8" fill="${b}"/><rect x="15" y="27" width="16" height="4" rx="1" fill="${c}"/><rect x="15" y="33" width="10" height="3" rx="1" fill="${c}"/>`,
+    site: `<rect x="2" y="6" width="44" height="30" rx="3" fill="${a}"/><rect x="2" y="6" width="44" height="6" rx="3" fill="${b}"/><rect x="8" y="17" width="16" height="4" rx="1" fill="${c}"/><rect x="8" y="25" width="10" height="5" rx="2" fill="${b}"/><rect x="30" y="17" width="11" height="13" rx="2" fill="${c}"/>`,
+  }[f];
+  return `<svg viewBox="0 0 48 42" aria-hidden="true">${shape}</svg>`;
+}
 const workPalette = () => picked || suggestedPalette();
 function suggestedPalette() {
   const p = wadaPalette();
   return { ...p, why: `${INFO[p.num].pattern} · Suggested for your color` };
 }
 // Keep the address bar in step with the palette and design, unless a color change is pending
-function syncUrl() { if (!urlTimer) history.replaceState(null, '', shareUrl()); }
+function syncUrl() { if (!urlTimer) history.replaceState(history.state, '', shareUrl()); }
 function pickPalette(p, go = true) {
   const book = p.num && COMBOS[p.num], mine = book && keyOf(book.map(c => c.hex)) !== keyOf(p.hexes);
   picked = { hexes: p.hexes, names: mine ? book.map(c => p.hexes.includes(c.hex) ? c.name : 'Your color') : p.names,
@@ -850,7 +871,8 @@ function renderDesign() {
   $('dSave').setAttribute('aria-pressed', on);
   $('dSave').title = on ? 'Remove from saved' : 'Save this palette';
   // Controls
-  $$('[data-format]').forEach(b => { b.classList.toggle('on', b.dataset.format === design.format); b.setAttribute('aria-pressed', b.dataset.format === design.format); });
+  $('dFormats').innerHTML = FORMATS.map(([f, label, hint]) => `<button class="format${f === design.format ? ' on' : ''}" data-format="${f}" aria-pressed="${f === design.format}">
+    ${formatIcon(f, p.hexes)}<span><b>${label}</b><small>${hint}</small></span></button>`).join('');
   $('dFont').value = fontKey();
   $('dVision').value = design.vision;
   // Options: one per theme
@@ -1131,15 +1153,15 @@ document.querySelector('.skip').onclick = e => { e.preventDefault(); $('main').f
 // Color from ?c=, or from an old link like #c0504d
 const param = new URLSearchParams(location.search).get('c');
 const legacy = /^#[0-9a-f]{6}$/i.test(location.hash) ? location.hash.toLowerCase() : null;
-if (legacy) history.replaceState(null, '', location.pathname + '#find');
-else if (!PAGES.includes(location.hash.slice(1))) history.replaceState(null, '', location.pathname + location.search + '#find');
+if (legacy) history.replaceState(history.state, '', location.pathname + '#find');
+else if (!PAGES.includes(location.hash.slice(1))) history.replaceState(history.state, '', location.pathname + location.search + '#find');
 const startHex = param && /^[0-9a-f]{6}$/i.test(param) ? '#' + param.toLowerCase() : legacy || state.hex;
 setColor(startHex);
 const shared = paletteFromUrl();
 readDesignParam();
 if (shared) {
   pickPalette(shared, false);
-  history.replaceState(null, '', location.pathname + location.search + '#design');
+  history.replaceState(history.state, '', location.pathname + location.search + '#design');
 }
 showPage();
 updateWorkDots();
